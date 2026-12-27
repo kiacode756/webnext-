@@ -77,6 +77,8 @@ export default function PersianHomePage() {
                 <a className="work-project-link" href={`/fa/projects/${project.slug}`}>مشاهده جزئیات پروژه <span aria-hidden="true">↗</span></a>
               </div>
             </article>
+          </div>
+        </section>
 
         <section className="section services-section" id="services">
           <div className="container">

@@ -85,6 +85,8 @@ export default function HomePage() {
                 <a className="work-project-link" href={`/projects/${project.slug}`}>Explore case study <span aria-hidden="true">↗</span></a>
               </div>
             </article>
+          </div>
+        </section>
 
         <section className="section services-section" id="services">
           <div className="container">
