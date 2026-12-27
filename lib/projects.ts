@@ -1,24 +1,28 @@
-export type ProjectStatus = "coming-soon" | "concept" | "live";
+export type ProjectStatus = "in-progress" | "concept" | "live";
 
 export type Project = {
   number: string;
+  slug: string;
   title: string;
   category: string;
   description: string;
   tags: string[];
   status: ProjectStatus;
-  visual: "portfolio" | "commerce" | "product";
+  cover: string;
+  sourceUrl: string;
 };
 
 export const projects: Project[] = [
   {
     number: "01",
-    title: "The next project starts here",
-    category: "Selected work",
+    slug: "taranom-poost",
+    title: "Taranom Poost",
+    category: "Skincare E-commerce",
     description:
-      "This space is ready for real client work, experiments, and digital products. New case studies will be added as projects are completed.",
-    tags: ["Design", "Development", "Digital"],
-    status: "coming-soon",
-    visual: "portfolio",
+      "A Persian, right-to-left skincare store with product discovery, detailed product pages, a complete shopping flow, and a dedicated store-management panel.",
+    tags: ["PHP", "MySQL", "E-commerce", "RTL"],
+    status: "in-progress",
+    cover: "/projects/taranom-poost/hero-slide-01.png",
+    sourceUrl: "https://github.com/kiacode756/taranom-poost-preview",
   },
 ];

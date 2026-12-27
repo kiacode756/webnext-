@@ -1,3 +1,4 @@
+import { projects } from "@/lib/projects";
 import { OrderForm } from "@/components/order-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -10,6 +11,7 @@ const services = [
 ];
 
 export default function PersianHomePage() {
+  const project = projects[0];
   return (
     <>
       <SiteHeader locale="fa" />
@@ -58,19 +60,23 @@ export default function PersianHomePage() {
               <div><p className="section-index">۰۱ / نمونه‌کارها</p><h2>کار خوب.<br /><span>تأثیر واقعی.</span></h2></div>
               <p className="section-intro">مجموعه‌ای در حال رشد از وب‌سایت‌ها، تجربه‌ها و محصولات دیجیتال. هر پروژه با هدف بهتر کردن چیزی آغاز می‌شود.</p>
             </div>
-            <div className="work-feature">
-              <div className="work-visual">
-                <div className="work-visual-top"><span>WEBNEXT / PORTFOLIO</span><span>CASE STUDY 001</span></div>
-                <div className="work-visual-center"><span>ایده بعدی تو</span><strong>یک اتفاق<br />بزرگ<span>.</span></strong><i>↗</i></div>
-                <div className="work-visual-bottom"><span>طراحی + توسعه</span><span>به‌زودی</span></div>
+            <article className="work-project-card" dir="rtl">
+              <a href={`/fa/projects/${project.slug}`} className="work-project-cover">
+                <img src={project.cover} alt="بنر فروشگاه مراقبت پوست ترنم پوست" loading="lazy" />
+                <span className="work-project-cover-label">مطالعه موردی {project.number}</span>
+                <span className="work-project-cover-arrow">↗</span>
+              </a>
+              <div className="work-project-info">
+                <div className="work-project-meta">
+                  <span>فروشگاه اینترنتی مراقبت پوست</span>
+                  <span className="work-project-status"><i /> نسخه پیش‌نمایش</span>
+                </div>
+                <h3>ترنم پوست</h3>
+                <p>فروشگاه فارسی و راست‌چین محصولات مراقبت از پوست، با جست‌وجو و فیلتر محصولات، صفحه جزئیات، سبد خرید و پنل مدیریت اختصاصی.</p>
+                <div className="work-project-tags">{["PHP", "MySQL", "E-commerce", "RTL"].map((tag) => <span key={tag}>{tag}</span>)}</div>
+                <a className="work-project-link" href={`/fa/projects/${project.slug}`}>مشاهده جزئیات پروژه <span aria-hidden="true">↗</span></a>
               </div>
-              <div className="work-caption">
-                <div><span className="project-number">۰۱</span><div><h3>اولین پروژه اینجاست</h3><p>این بخش برای نمایش پروژه‌های واقعی، تجربه‌ها و محصولات دیجیتال آماده شده است. به‌زودی اولین مطالعه موردی منتشر می‌شود.</p></div></div>
-                <span className="project-status">در حال آماده‌سازی ↗</span>
-              </div>
-            </div>
-          </div>
-        </section>
+            </article>
 
         <section className="section services-section" id="services">
           <div className="container">

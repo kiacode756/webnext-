@@ -11,6 +11,7 @@ const services = [
 ];
 
 export default function HomePage() {
+  const project = projects[0];
   return (
     <>
       <SiteHeader />
@@ -67,19 +68,23 @@ export default function HomePage() {
               <div><p className="section-index">01 / SELECTED WORK</p><h2>Good work.<br /><span>Real impact.</span></h2></div>
               <p className="section-intro">A growing collection of websites, experiments, and digital products. Every project starts with a reason to make something better.</p>
             </div>
-            <div className="work-feature">
-              <div className="work-visual">
-                <div className="work-visual-top"><span>WEBNEXT / PORTFOLIO</span><span>CASE STUDY 001</span></div>
-                <div className="work-visual-center"><span>YOUR NEXT</span><strong>BIG<br />THING<span>.</span></strong><i>↗</i></div>
-                <div className="work-visual-bottom"><span>DESIGN + DEVELOPMENT</span><span>COMING INTO FOCUS</span></div>
+            <article className="work-project-card">
+              <a href={`/projects/${project.slug}`} className="work-project-cover">
+                <img src={project.cover} alt="Taranom Poost skincare store campaign banner" loading="lazy" />
+                <span className="work-project-cover-label">CASE STUDY {project.number}</span>
+                <span className="work-project-cover-arrow">↗</span>
+              </a>
+              <div className="work-project-info">
+                <div className="work-project-meta">
+                  <span>{project.category}</span>
+                  <span className="work-project-status"><i /> PREVIEW BUILD</span>
+                </div>
+                <h3>{project.title}</h3>
+                <p>{project.description}</p>
+                <div className="work-project-tags">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+                <a className="work-project-link" href={`/projects/${project.slug}`}>Explore case study <span aria-hidden="true">↗</span></a>
               </div>
-              <div className="work-caption">
-                <div><span className="project-number">01</span><div><h3>{projects[0].title}</h3><p>{projects[0].description}</p></div></div>
-                <span className="project-status">FIRST CASE STUDY IN PROGRESS ↗</span>
-              </div>
-            </div>
-          </div>
-        </section>
+            </article>
 
         <section className="section services-section" id="services">
           <div className="container">
