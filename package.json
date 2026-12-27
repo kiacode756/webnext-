@@ -1,18 +1,25 @@
 {
   "name": "webnext",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "engines": {
     "node": ">=20.9.0"
   },
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
-    "build": "next build",
-    "start": "next start --hostname 0.0.0.0",
-    "typecheck": "tsc --noEmit"
+    "build": "node scripts/generate.mjs && next build",
+    "start": "node scripts/start.mjs",
+    "next:start": "next start --hostname 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "node scripts/generate.mjs",
+    "db:migrate": "prisma migrate deploy",
+    "db:seed": "node scripts/seed.mjs"
   },
   "dependencies": {
+    "@prisma/client": "6.19.0",
+    "jose": "6.1.3",
     "next": "16.5.2",
+    "prisma": "6.19.0",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },

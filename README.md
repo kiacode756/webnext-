@@ -1,48 +1,60 @@
 # Webnext
 
-A bold, bilingual personal portfolio and web-development studio website built with Next.js, TypeScript, and custom CSS.
+A bilingual personal portfolio and web-development site built with Next.js, TypeScript, PostgreSQL, and Prisma.
 
-## Stack
+## Routes
 
-- Next.js 16
-- React 19
-- TypeScript
-- Custom responsive CSS
-- English homepage at `/`
-- Persian homepage at `/fa`
+- `/` — English website
+- `/fa` — Persian website
+- `/admin/login` — Admin sign-in
+- `/admin` — Admin dashboard
+- `/admin/projects` — Portfolio management
+- `/admin/orders` — Project inquiry inbox
+- `/admin/settings` — Deployment configuration status
 
 ## Local development
 
 ```bash
 npm install
+cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:3000.
+Set `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `SESSION_SECRET` in `.env`. A PostgreSQL database is required for admin data, project publishing, and order storage.
 
-## Production build
+## Database
+
+The first production start automatically runs Prisma migrations and inserts the initial Taranom Poost portfolio record if it does not already exist. Existing admin edits are not overwritten by the seed step.
+
+Useful commands:
 
 ```bash
-npm run typecheck
-npm run build
-npm run start
+npm run db:generate
+npm run db:migrate
+npm run db:seed
 ```
 
-## Order form
+## Railway setup
 
-The project inquiry form currently hands off to the visitor's email application. Set `NEXT_PUBLIC_CONTACT_EMAIL` to an inbox you control to enable this handoff. A persistent order inbox and admin dashboard are planned for a later phase.
+1. In the same Railway project, add a PostgreSQL service.
+2. Open the Webnext service's **Variables**.
+3. Add `DATABASE_URL` using the PostgreSQL service's connection variable/reference.
+4. Add `ADMIN_EMAIL` with the email you will use to sign in.
+5. Add `ADMIN_PASSWORD` with a unique, long password.
+6. Add `SESSION_SECRET` with a random value of at least 32 characters. Keep it private.
+7. Deploy the latest `main` branch.
 
-## Deploy on Railway
+When `DATABASE_URL` is present, the startup script applies migrations and seeds the first portfolio item. If the database is not configured, the public site still starts, but orders cannot be submitted and admin database features remain unavailable.
 
-1. Create a new Railway project.
-2. Choose **Deploy from GitHub Repo** and select `kiacode756/webnext-`.
-3. Railway detects the Next.js application and uses the commands in `railway.json`.
-4. Deploy the service and generate a Railway-provided domain.
-5. Add `NEXT_PUBLIC_CONTACT_EMAIL` in the service variables when you are ready to receive project inquiries by email.
-6. Connect the GitHub repository's `main` branch to enable automatic deployments on new commits.
+## Security notes
 
-The application exposes `/api/health` for Railway's deployment health check.
+- Never commit `.env`, database credentials, admin passwords, or session secrets.
+- The admin session is an HTTP-only, Secure-in-production, SameSite=Strict cookie signed with `SESSION_SECRET`, expiring after eight hours.
+- Admin API routes verify the session on the server.
+- Login and public order submission have a small in-memory per-process rate limit. Use a Redis-backed limiter before scaling to multiple instances.
+- Use Railway Variables for all production secrets.
+- The admin panel is a single-owner panel configured through environment variables in this first version.
 
-## Project status
+## Project inquiries
 
-The site is the first iteration of Webnext. Portfolio case studies are intentionally marked as coming soon until real projects and approved screenshots are added.
+The public form submits to `POST /api/orders` and stores requests in PostgreSQL. The admin inbox can update the request status.

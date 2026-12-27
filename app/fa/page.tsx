@@ -1,4 +1,4 @@
-import { projects } from "@/lib/projects";
+import { getPortfolioProjects } from "@/lib/portfolio";
 import { OrderForm } from "@/components/order-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -10,8 +10,10 @@ const services = [
   { number: "۰۴", title: "وب‌اپلیکیشن اختصاصی", detail: "ابزارهای دیجیتال متناسب با نیازها و فرایندهای واقعی شما." },
 ];
 
-export default function PersianHomePage() {
-  const project = projects[0];
+export const dynamic = "force-dynamic";
+
+export default async function PersianHomePage() {
+  const projects = await getPortfolioProjects("fa");
   return (
     <>
       <SiteHeader locale="fa" />
@@ -60,23 +62,27 @@ export default function PersianHomePage() {
               <div><p className="section-index">۰۱ / نمونه‌کارها</p><h2>کار خوب.<br /><span>تأثیر واقعی.</span></h2></div>
               <p className="section-intro">مجموعه‌ای در حال رشد از وب‌سایت‌ها، تجربه‌ها و محصولات دیجیتال. هر پروژه با هدف بهتر کردن چیزی آغاز می‌شود.</p>
             </div>
-            <article className="work-project-card" dir="rtl">
-              <a href={`/fa/projects/${project.slug}`} className="work-project-cover">
-                <img src={project.cover} alt="بنر فروشگاه مراقبت پوست ترنم پوست" loading="lazy" />
-                <span className="work-project-cover-label">مطالعه موردی {project.number}</span>
-                <span className="work-project-cover-arrow">↗</span>
-              </a>
-              <div className="work-project-info">
-                <div className="work-project-meta">
-                  <span>فروشگاه اینترنتی مراقبت پوست</span>
-                  <span className="work-project-status"><i /> نسخه پیش‌نمایش</span>
-                </div>
-                <h3>ترنم پوست</h3>
-                <p>فروشگاه فارسی و راست‌چین محصولات مراقبت از پوست، با جست‌وجو و فیلتر محصولات، صفحه جزئیات، سبد خرید و پنل مدیریت اختصاصی.</p>
-                <div className="work-project-tags">{["PHP", "MySQL", "E-commerce", "RTL"].map((tag) => <span key={tag}>{tag}</span>)}</div>
-                <a className="work-project-link" href={`/fa/projects/${project.slug}`}>مشاهده جزئیات پروژه <span aria-hidden="true">↗</span></a>
-              </div>
-            </article>
+            <div className="work-project-grid" dir="rtl">
+              {projects.map((project, index) => (
+                <article className="work-project-card" key={project.id}>
+                  <a href={`/fa/projects/${project.slug}`} className="work-project-cover">
+                    <img src={project.cover} alt={`تصویر پروژه ${project.title}`} loading="lazy" />
+                    <span className="work-project-cover-label">مطالعه موردی {String(index + 1).padStart(2, "0")}</span>
+                    <span className="work-project-cover-arrow">↗</span>
+                  </a>
+                  <div className="work-project-info">
+                    <div className="work-project-meta">
+                      <span>{project.category}</span>
+                      <span className="work-project-status"><i /> {project.featured ? "پروژه ویژه" : "نمونه‌کار"}</span>
+                    </div>
+                    <h3>{project.title}</h3>
+                    <p>{project.description}</p>
+                    <div className="work-project-tags">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+                    <a className="work-project-link" href={`/fa/projects/${project.slug}`}>مشاهده جزئیات پروژه <span aria-hidden="true">↗</span></a>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 

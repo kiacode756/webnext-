@@ -1,0 +1,53 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  NEW
+  REVIEWING
+  PROPOSAL_SENT
+  IN_PROGRESS
+  COMPLETED
+  CLOSED
+}
+
+model Project {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  titleEn       String
+  titleFa       String
+  categoryEn    String
+  categoryFa    String
+  descriptionEn String  @db.Text
+  descriptionFa String  @db.Text
+  tags          String[] @default([])
+  cover         String
+  websiteUrl    String?
+  published     Boolean  @default(false)
+  featured      Boolean  @default(false)
+  sortOrder     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([published, featured, sortOrder])
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  name        String
+  email       String
+  phone       String?
+  projectType String
+  budget      String?
+  details     String      @db.Text
+  status      OrderStatus @default(NEW)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([status, createdAt])
+}

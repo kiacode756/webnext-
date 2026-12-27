@@ -1,7 +1,7 @@
 import { OrderForm } from "@/components/order-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { projects } from "@/lib/projects";
+import { getPortfolioProjects } from "@/lib/portfolio";
 
 const services = [
   { number: "01", title: "Web design", detail: "Clear, confident interfaces that make a strong first impression." },
@@ -10,8 +10,10 @@ const services = [
   { number: "04", title: "Custom web apps", detail: "Purpose-built digital tools that solve real workflow problems." },
 ];
 
-export default function HomePage() {
-  const project = projects[0];
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const projects = await getPortfolioProjects("en");
   return (
     <>
       <SiteHeader />
@@ -68,23 +70,27 @@ export default function HomePage() {
               <div><p className="section-index">01 / SELECTED WORK</p><h2>Good work.<br /><span>Real impact.</span></h2></div>
               <p className="section-intro">A growing collection of websites, experiments, and digital products. Every project starts with a reason to make something better.</p>
             </div>
-            <article className="work-project-card">
-              <a href={`/projects/${project.slug}`} className="work-project-cover">
-                <img src={project.cover} alt="Taranom Poost skincare store campaign banner" loading="lazy" />
-                <span className="work-project-cover-label">CASE STUDY {project.number}</span>
-                <span className="work-project-cover-arrow">↗</span>
-              </a>
-              <div className="work-project-info">
-                <div className="work-project-meta">
-                  <span>{project.category}</span>
-                  <span className="work-project-status"><i /> PREVIEW BUILD</span>
-                </div>
-                <h3>{project.title}</h3>
-                <p>{project.description}</p>
-                <div className="work-project-tags">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
-                <a className="work-project-link" href={`/projects/${project.slug}`}>Explore case study <span aria-hidden="true">↗</span></a>
-              </div>
-            </article>
+            <div className="work-project-grid">
+              {projects.map((project, index) => (
+                <article className="work-project-card" key={project.id}>
+                  <a href={`/projects/${project.slug}`} className="work-project-cover">
+                    <img src={project.cover} alt={`${project.title} project cover`} loading="lazy" />
+                    <span className="work-project-cover-label">CASE STUDY {String(index + 1).padStart(2, "0")}</span>
+                    <span className="work-project-cover-arrow">↗</span>
+                  </a>
+                  <div className="work-project-info">
+                    <div className="work-project-meta">
+                      <span>{project.category}</span>
+                      <span className="work-project-status"><i /> {project.featured ? "FEATURED PROJECT" : "PORTFOLIO"}</span>
+                    </div>
+                    <h3>{project.title}</h3>
+                    <p>{project.description}</p>
+                    <div className="work-project-tags">{project.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>
+                    <a className="work-project-link" href={`/projects/${project.slug}`}>Explore case study <span aria-hidden="true">↗</span></a>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
 
