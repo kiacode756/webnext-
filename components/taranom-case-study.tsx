@@ -2,7 +2,8 @@ import Link from "next/link";
 
 type TaranomCaseStudyProps = { locale?: "en" | "fa" };
 
-const sourceUrl = "https://github.com/kiacode756/taranom-poost-preview";
+// Replace this one URL when Taranom Poost moves to its final domain.
+const previewWebsiteUrl = "https://taranom-poost-preview-production.up.railway.app/";
 
 export function TaranomCaseStudy({ locale = "en" }: TaranomCaseStudyProps) {
   const fa = locale === "fa";
@@ -42,12 +43,12 @@ export function TaranomCaseStudy({ locale = "en" }: TaranomCaseStudyProps) {
                   : "A Persian, right-to-left skincare store built around clear product information, a considered shopping experience, and a dedicated admin workflow."}
               </p>
               <div className="case-status-row">
-                <span className="case-status"><i />{fa ? "نسخه پیش‌نمایش · آماده‌سازی برای انتشار" : "Preview build · preparing for release"}</span>
+                <span className="case-status"><i />{fa ? "نسخه آزمایشی آنلاین" : "Live preview"}</span>
                 <span className="case-year">2026</span>
               </div>
               <div className="case-hero-actions">
-                <a className="button button-lime" href={sourceUrl} target="_blank" rel="noreferrer">
-                  {fa ? "مشاهده سورس در GitHub" : "View source on GitHub"} <span aria-hidden="true">↗</span>
+                <a className="button button-lime" href={previewWebsiteUrl} target="_blank" rel="noreferrer">
+                  {fa ? "مشاهده وب‌سایت زنده" : "View live website"} <span aria-hidden="true">↗</span>
                 </a>
                 <a className="button button-ghost" href={contactHref}>
                   {fa ? "درخواست پروژه مشابه" : "Build something similar"}
