@@ -20,7 +20,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Set `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `SESSION_SECRET` in `.env`. A PostgreSQL database is required for admin data, project publishing, and order storage.
+Set `DATABASE_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `SESSION_SECRET` in `.env`. A PostgreSQL database is required for admin data, project publishing, and order storage. Configure the three Cloudinary variables below to enable portfolio image uploads from the admin panel.
 
 ## Database
 
@@ -42,7 +42,8 @@ npm run db:seed
 4. Add `ADMIN_EMAIL` with the email you will use to sign in.
 5. Add `ADMIN_PASSWORD` with a unique, long password.
 6. Add `SESSION_SECRET` with a random value of at least 32 characters. Keep it private.
-7. Deploy the latest `main` branch.
+7. (Optional, for portfolio image uploads) Add `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` from your Cloudinary dashboard. Keep the API secret private.
+8. Deploy the latest `main` branch.
 
 When `DATABASE_URL` is present, the startup script applies migrations and seeds the first portfolio item. If the database is not configured, the public site still starts, but orders cannot be submitted and admin database features remain unavailable.
 
@@ -58,3 +59,15 @@ When `DATABASE_URL` is present, the startup script applies migrations and seeds 
 ## Project inquiries
 
 The public form submits to `POST /api/orders` and stores requests in PostgreSQL. The admin inbox can update the request status.
+
+## Portfolio image uploads
+
+The admin project editor can upload JPG, PNG, and WebP images up to 5 MB. Uploads are sent through an authenticated server route to Cloudinary and the returned HTTPS image URL is stored with the project in PostgreSQL. This avoids relying on the ephemeral application filesystem on Railway.
+
+Required Railway variables:
+
+- `CLOUDINARY_CLOUD_NAME`
+- `CLOUDINARY_API_KEY`
+- `CLOUDINARY_API_SECRET`
+
+The API secret is used only on the server to sign upload requests. It is never exposed to the browser. Image uploads remain disabled until all three variables are configured.

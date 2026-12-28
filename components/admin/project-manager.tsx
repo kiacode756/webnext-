@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 
 type ProjectRow = {
   id: string;
@@ -41,6 +41,10 @@ export function ProjectManager({ initialProjects, databaseReady }: { initialProj
   const [editingId, setEditingId] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [imageNotice, setImageNotice] = useState("");
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const ordered = useMemo(() => [...projects].sort((a,b) => a.sortOrder-b.sortOrder), [projects]);
 
   function update<K extends keyof typeof emptyDraft>(key: K, value: (typeof emptyDraft)[K]) {
@@ -48,6 +52,9 @@ export function ProjectManager({ initialProjects, databaseReady }: { initialProj
   }
 
   function editProject(project: ProjectRow) {
+    setSelectedImage(null);
+    setImageNotice("");
+    if (imageInputRef.current) imageInputRef.current.value = "";
     setEditingId(project.id);
     setDraft({
       slug: project.slug,
@@ -72,6 +79,40 @@ export function ProjectManager({ initialProjects, databaseReady }: { initialProj
     setEditingId(null);
     setDraft(emptyDraft);
     setNotice("");
+    setSelectedImage(null);
+    setImageNotice("");
+    if (imageInputRef.current) imageInputRef.current.value = "";
+  }
+
+  async function uploadImage() {
+    if (!selectedImage) return;
+    setUploadingImage(true);
+    setImageNotice("");
+
+    try {
+      const formData = new FormData();
+      formData.set("file", selectedImage);
+      const response = await fetch("/api/admin/uploads", {
+        method: "POST",
+        body: formData,
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error || "آپلود تصویر انجام نشد.");
+      }
+      if (typeof result.secureUrl !== "string" || !result.secureUrl.startsWith("https://")) {
+        throw new Error("آدرس تصویر دریافتی معتبر نیست.");
+      }
+
+      update("cover", result.secureUrl);
+      setImageNotice("تصویر با موفقیت آپلود شد. با ذخیره فرم، به نمونه‌کار متصل می‌شود.");
+      setSelectedImage(null);
+      if (imageInputRef.current) imageInputRef.current.value = "";
+    } catch (error) {
+      setImageNotice(error instanceof Error ? error.message : "خطای نامشخص هنگام آپلود تصویر.");
+    } finally {
+      setUploadingImage(false);
+    }
   }
 
   async function reload() {
@@ -155,10 +196,41 @@ export function ProjectManager({ initialProjects, databaseReady }: { initialProj
           <label><span>ترتیب نمایش</span><input type="number" value={draft.sortOrder} onChange={(e)=>update("sortOrder",Number(e.target.value))}/></label>
           <label className="admin-field-wide"><span>توضیحات فارسی</span><textarea value={draft.descriptionFa} onChange={(e)=>update("descriptionFa",e.target.value)} required rows={3}/></label>
           <label className="admin-field-wide"><span>توضیحات انگلیسی</span><textarea value={draft.descriptionEn} onChange={(e)=>update("descriptionEn",e.target.value)} required rows={3}/></label>
-          <label className="admin-field-wide"><span>آدرس تصویر کاور (مسیر /public یا URL)</span><input value={draft.cover} onChange={(e)=>update("cover",e.target.value)} required dir="ltr" placeholder="/projects/my-project/cover.png"/></label>
+          <label className="admin-field-wide"><span>آدرس تصویر کاور (URL یا مسیر /public)</span><input value={draft.cover} onChange={(e)=>update("cover",e.target.value)} required dir="ltr" placeholder="https://..."/></label>
+          <label className="admin-field-wide">
+            <span>آپلود تصویر از دستگاه</span>
+            <div className="admin-upload-controls">
+              <input
+                ref={imageInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(event) => {
+                  setSelectedImage(event.target.files?.[0] ?? null);
+                  setImageNotice("");
+                }}
+                aria-label="انتخاب تصویر نمونه‌کار"
+              />
+              <button
+                className="admin-upload-button"
+                type="button"
+                disabled={!selectedImage || uploadingImage || !databaseReady}
+                onClick={uploadImage}
+              >
+                {uploadingImage ? "در حال آپلود…" : "آپلود تصویر"}
+              </button>
+            </div>
+            <small className="admin-upload-help">فرمت‌های مجاز: JPG، PNG و WebP · حداکثر حجم: ۵ مگابایت. تصویر در فضای ابری ذخیره می‌شود.</small>
+            {imageNotice ? <small className="admin-upload-notice" role="status">{imageNotice}</small> : null}
+          </label>
           <label className="admin-field-wide"><span>آدرس وب‌سایت پروژه (اختیاری)</span><input value={draft.websiteUrl} onChange={(e)=>update("websiteUrl",e.target.value)} dir="ltr" placeholder="https://example.com"/></label>
           <label className="admin-field-wide"><span>تکنولوژی‌ها (با کاما جدا کن)</span><input value={draft.tagsText} onChange={(e)=>update("tagsText",e.target.value)} dir="ltr" placeholder="Next.js, TypeScript, PostgreSQL"/></label>
         </div>
+        {draft.cover && draft.cover !== emptyDraft.cover ? (
+          <div className="admin-image-preview">
+            <img src={draft.cover} alt="پیش‌نمایش تصویر نمونه‌کار" />
+            <span>پیش‌نمایش تصویر کاور فعلی</span>
+          </div>
+        ) : null}
         <div className="admin-checkbox-row">
           <label><input type="checkbox" checked={draft.published} onChange={(e)=>update("published",e.target.checked)}/> انتشار در سایت</label>
           <label><input type="checkbox" checked={draft.featured} onChange={(e)=>update("featured",e.target.checked)}/> نمایش به‌عنوان پروژه ویژه</label>

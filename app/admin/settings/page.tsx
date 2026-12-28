@@ -8,6 +8,9 @@ export default function AdminSettingsPage() {
     { name: "ADMIN_EMAIL", description: "ایمیل ورود مدیر", configured: Boolean(process.env.ADMIN_EMAIL) },
     { name: "ADMIN_PASSWORD", description: "رمز عبور مدیر در متغیر امن Railway", configured: Boolean(process.env.ADMIN_PASSWORD) },
     { name: "SESSION_SECRET", description: "کلید امضای نشست مدیر (حداقل ۳۲ کاراکتر)", configured: Boolean(process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 32) },
+    { name: "CLOUDINARY_CLOUD_NAME", description: "نام فضای ابری Cloudinary", configured: Boolean(process.env.CLOUDINARY_CLOUD_NAME) },
+    { name: "CLOUDINARY_API_KEY", description: "کلید عمومی API حساب Cloudinary", configured: Boolean(process.env.CLOUDINARY_API_KEY) },
+    { name: "CLOUDINARY_API_SECRET", description: "کلید محرمانه API حساب Cloudinary", configured: Boolean(process.env.CLOUDINARY_API_SECRET) },
   ];
 
   return (
@@ -26,7 +29,7 @@ export default function AdminSettingsPage() {
           ))}
         </div>
         <div className="admin-config-alert">
-          برای اضافه کردن PostgreSQL در Railway، از پروژه Webnext یک سرویس PostgreSQL بساز. سپس در Variables سرویس وب، مقدار DATABASE_URL را به متغیر اتصال دیتابیس ارجاع بده. برای ورود مدیر نیز ADMIN_EMAIL، ADMIN_PASSWORD و SESSION_SECRET را فقط در Railway Variables ثبت کن، نه در GitHub.
+          برای اضافه کردن PostgreSQL در Railway، از پروژه Webnext یک سرویس PostgreSQL بساز و DATABASE_URL را به متغیر اتصال آن ارجاع بده. برای آپلود تصویر، در Cloudinary یک حساب بساز و مقدار Cloud name، API Key و API Secret را از داشبورد آن در متغیرهای CLOUDINARY_CLOUD_NAME، CLOUDINARY_API_KEY و CLOUDINARY_API_SECRET سرویس Webnext در Railway ثبت کن. برای ورود مدیر نیز ADMIN_EMAIL، ADMIN_PASSWORD و SESSION_SECRET را فقط در Railway Variables قرار بده. مقادیر محرمانه را در GitHub منتشر نکن.
         </div>
       </section>
     </AdminShell>

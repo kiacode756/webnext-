@@ -1143,3 +1143,22 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .generic-project-grid h1 { font-size: 58px; }
   .generic-project-bottom .container { flex-direction: column; }
 }
+
+
+/* Admin image upload */
+.admin-upload-controls { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; }
+.admin-upload-controls input[type="file"] { width: 100%; min-width: 0; min-height: 42px; padding: 8px; border: 1px dashed rgba(255,255,255,.2); border-radius: 5px; background: rgba(255,255,255,.025); color: #aeb4bf; font-family: var(--font-fa); font-size: 10px; }
+.admin-upload-controls input[type="file"]::file-selector-button { margin-left: 9px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 4px; background: #252a34; color: #e8eaf0; font-family: var(--font-fa); font-size: 9px; cursor: pointer; }
+.admin-upload-button { min-height: 42px; padding: 8px 14px; border: 1px solid var(--lime); border-radius: 4px; background: rgba(198,255,85,.09); color: var(--lime); font-family: var(--font-fa); font-size: 10px; cursor: pointer; white-space: nowrap; }
+.admin-upload-button:hover:not(:disabled) { background: var(--lime); color: #14171c; }
+.admin-upload-button:disabled { opacity: .45; cursor: not-allowed; }
+.admin-upload-help, .admin-upload-notice { display: block; margin-top: 7px; color: #858d99; font-size: 9px; line-height: 1.8; }
+.admin-upload-notice { color: var(--lime); }
+.admin-image-preview { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--line); border-radius: 5px; background: rgba(255,255,255,.02); }
+.admin-image-preview img { width: 116px; height: 76px; border-radius: 4px; object-fit: cover; background: #252a34; }
+.admin-image-preview span { color: #aeb4bf; font-size: 10px; }
+@media (max-width: 700px) {
+  .admin-upload-controls { grid-template-columns: 1fr; }
+  .admin-upload-button { width: 100%; }
+  .admin-image-preview img { width: 92px; height: 64px; }
+}
