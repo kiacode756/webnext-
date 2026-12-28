@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     const signature = createHash("sha1").update(signedParams + apiSecret).digest("hex");
 
     const uploadData = new FormData();
-    uploadData.set("file", new Blob([bytes], { type: file.type }), file.name);
+    uploadData.set("file", file, file.name);
     uploadData.set("api_key", apiKey);
     uploadData.set("timestamp", String(timestamp));
     uploadData.set("folder", folder);
