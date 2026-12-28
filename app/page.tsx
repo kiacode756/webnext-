@@ -2,6 +2,7 @@ import { OrderForm } from "@/components/order-form";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { getPortfolioProjects } from "@/lib/portfolio";
+import { optimizeCloudinaryImage } from "@/lib/cloudinary-url";
 
 const services = [
   { number: "01", title: "Web design", detail: "Clear, confident interfaces that make a strong first impression." },
@@ -74,7 +75,7 @@ export default async function HomePage() {
               {projects.map((project, index) => (
                 <article className="work-project-card" key={project.id}>
                   <a href={`/projects/${project.slug}`} className="work-project-cover">
-                    <img src={project.cover} alt={`${project.title} project cover`} loading="lazy" />
+                    <img src={optimizeCloudinaryImage(project.cover, "f_auto,q_auto,w_960,c_limit")} alt={`${project.title} project cover`} loading="lazy" />
                     <span className="work-project-cover-label">CASE STUDY {String(index + 1).padStart(2, "0")}</span>
                     <span className="work-project-cover-arrow">↗</span>
                   </a>

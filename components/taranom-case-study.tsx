@@ -1,11 +1,11 @@
 import Link from "next/link";
 
-type TaranomCaseStudyProps = { locale?: "en" | "fa" };
+type TaranomCaseStudyProps = { locale?: "en" | "fa"; coverImage?: string | null };
 
 // Replace this one URL when Taranom Poost moves to its final domain.
 const previewWebsiteUrl = "https://taranom-poost-preview-production.up.railway.app/";
 
-export function TaranomCaseStudy({ locale = "en" }: TaranomCaseStudyProps) {
+export function TaranomCaseStudy({ locale = "en", coverImage }: TaranomCaseStudyProps) {
   const fa = locale === "fa";
   const features = fa
     ? [
@@ -56,7 +56,7 @@ export function TaranomCaseStudy({ locale = "en" }: TaranomCaseStudyProps) {
               </div>
             </div>
             <div className="case-hero-image-wrap">
-              <img className="case-hero-image" src="/projects/taranom-poost/hero-slide-01.png"
+              <img className="case-hero-image" src={coverImage || "/projects/taranom-poost/hero-slide-01.png"}
                 alt={fa ? "بنر تبلیغاتی محصولات مراقبت پوست ترنم پوست" : "Taranom Poost skincare campaign banner"} />
               <span className="case-image-note">{fa ? "بنر اسلایدر صفحه اصلی" : "HOMEPAGE CAMPAIGN BANNER"}</span>
             </div>

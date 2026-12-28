@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireAdminApi } from "@/lib/admin-api";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 
@@ -23,6 +24,204 @@ function hasValidImageSignature(type: string, bytes: Uint8Array) {
       String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
   }
   return false;
+}
+
+
+const CLOUDINARY_FOLDER = "webnext/projects";
+
+function cloudinaryConfig() {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+  if (!cloudName || !apiKey || !apiSecret) return null;
+  return {
+    cloudName,
+    headers: {
+      Authorization: `Basic ${Buffer.from(`${apiKey}:${apiSecret}`).toString("base64")}`,
+    },
+  };
+}
+
+function extractPublicId(value: string, cloudName: string) {
+  try {
+    const url = new URL(value);
+    if (url.hostname !== "res.cloudinary.com") return null;
+    const marker = `/${cloudName}/image/upload/`;
+    const markerIndex = url.pathname.indexOf(marker);
+    if (markerIndex < 0) return null;
+
+    const segments = url.pathname.slice(markerIndex + marker.length).split("/").filter(Boolean);
+    const versionIndex = segments.findIndex((segment) => segment.startsWith("v") && segment.length > 1 && Array.from(segment.slice(1)).every((char) => char >= "0" && char <= "9"));
+    const publicPath = versionIndex >= 0
+      ? segments.slice(versionIndex + 1)
+      : segments.filter((segment) => !segment.includes(",") && !segment.startsWith("t_"));
+    if (publicPath.length === 0) return null;
+
+    const last = publicPath[publicPath.length - 1];
+    const extensionIndex = last.lastIndexOf(".");
+    publicPath[publicPath.length - 1] = extensionIndex > 0 ? last.slice(0, extensionIndex) : last;
+    publicPath[publicPath.length - 1] = last;
+    return decodeURIComponent(publicPath.join("/"));
+  } catch {
+    return null;
+  }
+}
+
+async function cloudinaryJson(url: string, headers: HeadersInit) {
+  const response = await fetch(url, { headers, cache: "no-store" });
+  const data = await response.json().catch(() => null) as Record<string, any> | null;
+  return { response, data };
+}
+
+export async function GET(request: NextRequest) {
+  const auth = await requireAdminApi();
+  if (auth.response) return auth.response;
+  const config = cloudinaryConfig();
+  if (!config) return NextResponse.json({ error: "تنظیمات Cloudinary کامل نیست." }, { status: 503 });
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json({ error: "برای بررسی ایمن تصاویر، اتصال دیتابیس لازم است." }, { status: 503 });
+  }
+
+  try {
+    const query = new URL(request.url).searchParams;
+    const cursor = query.get("cursor");
+    const params = new URLSearchParams({
+      asset_folder: CLOUDINARY_FOLDER,
+      max_results: "100",
+      direction: "desc",
+      fields: "public_id,asset_id,secure_url,format,created_at,bytes,width,height,asset_folder,display_name",
+    });
+    if (cursor) params.set("next_cursor", cursor);
+
+    let listing = await cloudinaryJson(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/resources/by_asset_folder?${params}`,
+      config.headers
+    );
+
+    // Legacy fixed-folder environments expose the folder inside the public ID.
+    if (listing.response.status === 404) {
+      const legacyParams = new URLSearchParams({
+        prefix: `${CLOUDINARY_FOLDER}/`,
+        max_results: "100",
+      });
+      if (cursor) legacyParams.set("next_cursor", cursor);
+      listing = await cloudinaryJson(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/resources/image/upload?${legacyParams}`,
+        config.headers
+      );
+    }
+
+    if (!listing.response.ok) {
+      console.error("[Webnext] Cloudinary media listing failed:", listing.data?.error?.message ?? listing.response.status);
+      return NextResponse.json({ error: "بارگذاری کتابخانه تصاویر از Cloudinary انجام نشد." }, { status: 502 });
+    }
+
+    const resources = Array.isArray(listing.data?.resources) ? listing.data.resources : [];
+    const projects = await prisma.project.findMany({
+      select: { slug: true, titleFa: true, cover: true },
+    });
+
+    const assets = resources
+      .filter((asset: any) => typeof asset.asset_id === "string" && typeof asset.public_id === "string" && typeof asset.secure_url === "string")
+      .map((asset: any) => {
+        const references = projects
+          .filter((project) => extractPublicId(project.cover, config.cloudName) === asset.public_id)
+          .map((project) => ({ slug: project.slug, title: project.titleFa }));
+        return {
+          assetId: asset.asset_id,
+          publicId: asset.public_id,
+          secureUrl: asset.secure_url,
+          format: typeof asset.format === "string" ? asset.format.toUpperCase() : "",
+          bytes: typeof asset.bytes === "number" ? asset.bytes : 0,
+          width: typeof asset.width === "number" ? asset.width : null,
+          height: typeof asset.height === "number" ? asset.height : null,
+          createdAt: typeof asset.created_at === "string" ? asset.created_at : null,
+          isUsed: references.length > 0,
+          usedBy: references,
+        };
+      });
+
+    return NextResponse.json({
+      assets,
+      nextCursor: typeof listing.data?.next_cursor === "string" ? listing.data.next_cursor : null,
+      totalCount: typeof listing.data?.total_count === "number" ? listing.data.total_count : null,
+    });
+  } catch (error) {
+    console.error("[Webnext] Media library request failed:", error);
+    return NextResponse.json({ error: "دریافت کتابخانه تصاویر با خطای غیرمنتظره روبه‌رو شد." }, { status: 500 });
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  const auth = await requireAdminApi();
+  if (auth.response) return auth.response;
+  const config = cloudinaryConfig();
+  if (!config) return NextResponse.json({ error: "تنظیمات Cloudinary کامل نیست." }, { status: 503 });
+  if (!process.env.DATABASE_URL) {
+    return NextResponse.json({ error: "بدون دیتابیس نمی‌توان ایمن بودن حذف تصویر را بررسی کرد." }, { status: 503 });
+  }
+
+  const body = await request.json().catch(() => null);
+  const assetId = typeof body?.assetId === "string" ? body.assetId : "";
+  if (!/^[a-f0-9]{24,64}$/i.test(assetId)) {
+    return NextResponse.json({ error: "شناسه تصویر معتبر نیست." }, { status: 400 });
+  }
+
+  try {
+    const detail = await cloudinaryJson(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/resources/${encodeURIComponent(assetId)}`,
+      config.headers
+    );
+    if (!detail.response.ok || !detail.data) {
+      return NextResponse.json({ error: "تصویر در Cloudinary پیدا نشد." }, { status: 404 });
+    }
+
+    const publicId = typeof detail.data.public_id === "string" ? detail.data.public_id : "";
+    const assetFolder = typeof detail.data.asset_folder === "string" ? detail.data.asset_folder : "";
+    const belongsToWebnext = assetFolder.toLowerCase() === CLOUDINARY_FOLDER.toLowerCase() ||
+      publicId.toLowerCase().startsWith(`${CLOUDINARY_FOLDER.toLowerCase()}/`);
+    if (!belongsToWebnext) {
+      return NextResponse.json({ error: "این تصویر متعلق به کتابخانه رسانه Webnext نیست." }, { status: 403 });
+    }
+
+    const projects = await prisma.project.findMany({
+      select: { slug: true, titleFa: true, cover: true },
+    });
+    const references = projects.filter(
+      (project) => extractPublicId(project.cover, config.cloudName) === publicId
+    );
+    if (references.length > 0) {
+      return NextResponse.json({
+        error: "این تصویر هنوز در یک یا چند نمونه‌کار استفاده می‌شود و قابل حذف نیست.",
+        usedBy: references.map((project) => ({ slug: project.slug, title: project.titleFa })),
+      }, { status: 409 });
+    }
+
+    const deleteBody = new URLSearchParams();
+    deleteBody.set("asset_ids[]", assetId);
+    const deleted = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/resources`,
+      {
+        method: "DELETE",
+        headers: {
+          ...config.headers,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: deleteBody.toString(),
+        cache: "no-store",
+      }
+    );
+    const deleteResult = await deleted.json().catch(() => null) as { deleted?: Record<string, string>; error?: { message?: string } } | null;
+    if (!deleted.ok || deleteResult?.deleted?.[assetId] !== "deleted") {
+      console.error("[Webnext] Cloudinary asset deletion failed:", deleteResult?.error?.message ?? deleted.status);
+      return NextResponse.json({ error: "حذف تصویر از Cloudinary انجام نشد." }, { status: 502 });
+    }
+
+    return NextResponse.json({ ok: true, assetId });
+  } catch (error) {
+    console.error("[Webnext] Media deletion failed:", error);
+    return NextResponse.json({ error: "حذف تصویر با خطای غیرمنتظره روبه‌رو شد." }, { status: 500 });
+  }
 }
 
 export async function POST(request: NextRequest) {

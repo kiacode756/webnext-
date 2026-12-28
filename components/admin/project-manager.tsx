@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
+import { MediaLibrary } from "@/components/admin/media-library";
 
 type ProjectRow = {
   id: string;
@@ -240,6 +241,14 @@ export function ProjectManager({ initialProjects, databaseReady }: { initialProj
           {busy ? "در حال ذخیره…" : editingId ? "ذخیره تغییرات" : "افزودن نمونه‌کار"} <span>↗</span>
         </button>
       </form>
+
+      <MediaLibrary
+        databaseReady={databaseReady}
+        onSelect={(url) => {
+          update("cover", url);
+          setImageNotice("تصویر از کتابخانه انتخاب شد. برای اعمال آن، نمونه‌کار را ذخیره کن.");
+        }}
+      />
 
       <section className="admin-panel-card">
         <div className="admin-card-heading">

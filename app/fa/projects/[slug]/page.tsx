@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { getPortfolioProject } from "@/lib/portfolio";
+import { optimizeCloudinaryImage } from "@/lib/cloudinary-url";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +36,7 @@ export default async function PersianPortfolioProjectPage({ params }: PageProps)
                 <div className="work-project-tags">{project.tags.map((tag)=><span key={tag}>{tag}</span>)}</div>
                 {project.websiteUrl ? <a className="button button-lime generic-project-button" href={project.websiteUrl} target="_blank" rel="noreferrer">مشاهده وب‌سایت ↗</a> : null}
               </div>
-              <img src={project.cover} alt={project.title} />
+              <img src={optimizeCloudinaryImage(project.cover, "f_auto,q_auto,w_1280,c_limit")} alt={project.title} />
             </div>
           </div>
         </section>
