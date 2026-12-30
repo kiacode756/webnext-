@@ -48,7 +48,9 @@ export function MarketPricingSettingsForm({
 }) {
   const [enabled, setEnabled] = useState(initialEnabled);
   const [position, setPosition] = useState(String(initialPosition));
+  const [sourceRows, setSourceRows] = useState(sources);
   const [saving, setSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -71,6 +73,32 @@ export function MarketPricingSettingsForm({
       setNotice("ارتباط با سرور برقرار نشد.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function refreshMarket() {
+    setRefreshing(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/admin/pricing/market/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+      });
+      const result = await response.json().catch(() => ({}));
+      if (Array.isArray(result.sources)) setSourceRows(result.sources);
+      if (!response.ok || !result.ok) {
+        const details = Array.isArray(result.errors) ? result.errors.join(" · ") : "";
+        setNotice(result.error || details || "منابع قیمت به‌روزرسانی نشدند؛ داده‌های قبلی حفظ شدند.");
+        return;
+      }
+      const details = Array.isArray(result.errors) && result.errors.length
+        ? " برخی منابع در دسترس نبودند: " + result.errors.join(" · ")
+        : "";
+      setNotice(result.updatedCount + " مشاهدهٔ قیمت با موفقیت به‌روز شد." + details);
+    } catch {
+      setNotice("ارتباط با سرویس دریافت قیمت برقرار نشد؛ داده‌های قبلی تغییری نکردند.");
+    } finally {
+      setRefreshing(false);
     }
   }
 
@@ -107,12 +135,15 @@ export function MarketPricingSettingsForm({
       <section className="admin-panel-card">
         <div className="admin-card-heading">
           <div><span className="admin-eyebrow">02 / REFERENCE SOURCES</span><h2>منابع قیمت بازار</h2></div>
+          <button type="button" className="button button-lime" onClick={refreshMarket} disabled={refreshing}>
+            {refreshing ? "در حال بررسی منابع..." : "بررسی و به‌روزرسانی قیمت‌ها"} <span aria-hidden="true">↻</span>
+          </button>
         </div>
         <p className="admin-pricing-help">
           «قیمت شروع»، «تعرفهٔ ثابت» و «بازهٔ بازار» جدا از هم نگهداری می‌شوند تا مقدار شروع یک شرکت به‌عنوان سقف قیمت بازار نمایش داده نشود.
         </p>
         <div className="admin-market-source-list">
-          {sources.map((source) => (
+          {sourceRows.map((source) => (
             <article className="admin-market-source" key={source.sourceKey}>
               <div className="admin-market-source-top">
                 <strong>{source.sourceName}</strong>
@@ -129,7 +160,7 @@ export function MarketPricingSettingsForm({
           ))}
         </div>
         <p className="admin-pricing-help">
-          این فهرست، داده‌های گردآوری‌شده در زمان راه‌اندازی موتور را نشان می‌دهد. برای تازه‌سازی خودکار روزانه باید یک API یا منبع دادهٔ مجاز و قابل اتکا متصل شود؛ صرف اتصال مدل هوش مصنوعی، دسترسی زنده به وب ایجاد نمی‌کند.
+          منابع عمومی سنجاق و ایران‌طراح هنگام نخستین برآورد پس از ۱۲ ساعت دوباره بررسی می‌شوند؛ این دکمه هم به‌روزرسانی فوری را اجرا می‌کند. اگر ساختار صفحه عوض شده باشد یا منبع پاسخ ندهد، آخرین دادهٔ موفق حفظ می‌شود. «آخرین بررسی» زمان دریافت صفحه است، نه لزوماً تاریخ انتشار قیمت در سایت مرجع.
         </p>
       </section>
     </div>

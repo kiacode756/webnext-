@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { consumeRateLimit } from "@/lib/rate-limit";
+import { refreshIranMarketPrices } from "@/lib/market-refresh";
 import { calculateMarketEstimate, type ImplementationKind } from "@/lib/market-pricing";
 import type { DesignLevel, PricingFeatures, ProjectKind } from "@/lib/pricing";
 
@@ -11,7 +12,7 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const limit = consumeRateLimit(`pricing-estimate:${ip}`, 60, 5 * 60 * 1000);
+  const limit = consumeRateLimit(\`pricing-estimate:\${ip}\`, 60, 5 * 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "Too many estimate requests. Please try again shortly." },
@@ -53,6 +54,14 @@ export async function POST(request: NextRequest) {
   };
 
   try {
+    // Public price pages are rechecked when their last successful observation is older than 12 hours.
+    // Failed fetches never replace the last known prices.
+    try {
+      await refreshIranMarketPrices(false);
+    } catch (refreshError) {
+      console.warn("[Webnext] Market refresh was skipped; using saved observations:", refreshError);
+    }
+
     const estimate = await calculateMarketEstimate({
       projectType: projectType as ProjectKind,
       implementation: implementation as ImplementationKind,

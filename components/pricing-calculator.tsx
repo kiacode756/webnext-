@@ -184,6 +184,9 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
       isPersian ? `برآورد پیشنهادی Webnext: ${totalText}` : `Webnext suggested estimate: ${totalText}`,
       isPersian ? `بازه مرجع: ${formatMoney(estimate.rangeMin)} تا ${estimate.rangeMax ? formatMoney(estimate.rangeMax) : "بالاتر؛ نیازمند بررسی"}` : `Reference range: ${formatMoney(estimate.rangeMin)} to ${estimate.rangeMax ? formatMoney(estimate.rangeMax) : "open-ended; manual review required"}`,
       isPersian ? `تعداد منابع: ${estimate.sourceCount}` : `Sources: ${estimate.sourceCount}`,
+      isPersian ? `میانه بازار: ${estimate.marketMedian ? formatMoney(estimate.marketMedian) + " تومان" : "ثبت نشده"}` : `Market median: ${estimate.marketMedian ? formatMoney(estimate.marketMedian) + " Toman" : "not available"}`,
+      isPersian ? `سطح اطمینان: ${estimate.confidence}` : `Data confidence: ${estimate.confidence}`,
+      isPersian ? `قدیمی‌ترین داده: ${new Date(estimate.updatedAt).toISOString()}` : `Oldest observation: ${new Date(estimate.updatedAt).toISOString()}`,
       aiSummary ? (isPersian ? `خلاصه تحلیل هوش مصنوعی: ${aiSummary}` : `AI analysis: ${aiSummary}`) : "",
       description ? (isPersian ? `توضیحات مشتری: ${description}` : `Client brief: ${description}`) : "",
       customerNote ? (isPersian ? `توضیحات تکمیلی: ${customerNote}` : `Additional notes: ${customerNote}`) : "",
@@ -355,6 +358,12 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
                     ? `اعتبار داده: ${estimate.confidence === "high" ? "بالا" : estimate.confidence === "medium" ? "متوسط" : "محدود"}`
                     : `Data confidence: ${estimate.confidence}`}
                 </div>
+                {estimate.marketMedian ? (
+                  <div className="pricing-result-meta">
+                    {isPersian ? "میانهٔ قیمت منابع قابل مقایسه: " : "Comparable market median: "}
+                    <b>{formatMoney(estimate.marketMedian)} {currencyLabel()}</b>
+                  </div>
+                ) : null}
                 <div className="pricing-market-range">
                   <span>{isPersian ? "بازهٔ مرجع بازار" : "Market reference range"}</span>
                   <b>
@@ -376,7 +385,7 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
                   </div>
                 </div>
                 <div className="pricing-result-updated">
-                  {isPersian ? "قدیمی‌ترین زمان ثبت در این مجموعه منابع:" : "Oldest checked reference in this snapshot:"}<br />
+                  {isPersian ? "قدیمی‌ترین دادهٔ استفاده‌شده در این برآورد:" : "Oldest reference used in this estimate:"}<br />
                   {new Intl.DateTimeFormat(isPersian ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(estimate.updatedAt))}
                 </div>
                 <div className="pricing-result-sources">
