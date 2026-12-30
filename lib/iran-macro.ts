@@ -173,7 +173,7 @@ async function parseMehrCpi(): Promise<IndicatorInput | null> {
     const periodRegex = new RegExp(
       "شاخص\\s*قیمت\\s*مصرف[‌\\s-]*کننده[\\s\\S]{0,180}?در\\s*(" +
       monthName +
-      ")ماه?\\s*(14\\d{2})",
+      ")\\s*ماه?\\s*(14\\d{2})",
       "i"
     );
     const periodMatch = periodRegex.exec(content);

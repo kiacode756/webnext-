@@ -65,6 +65,7 @@ function getFxShare(implementation: string, projectType: ProjectKind) {
 
 function applyHiddenIranMacroFactor(
   observation: {
+    quoteKind: string;
     minPrice: bigint;
     maxPrice: bigint | null;
     baseUsdToman: { toString(): string } | null;
