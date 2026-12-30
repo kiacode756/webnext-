@@ -2,10 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import type { DesignLevel, PricingFeatures, ProjectKind } from "@/lib/pricing";
+import type { ImplementationKind } from "@/lib/market-pricing";
 import type { Locale } from "@/lib/site";
 
 type Estimate = {
   projectType: ProjectKind;
+  implementation: ImplementationKind;
   projectLabelFa: string;
   projectLabelEn: string;
   pages: number;
@@ -19,6 +21,14 @@ type Estimate = {
   subtotal: string;
   total: string;
   breakdown: Array<{ key: string; labelFa: string; labelEn: string; amount: string }>;
+  rangeMin: string;
+  rangeMax: string | null;
+  marketMedian: string | null;
+  sourceCount: number;
+  confidence: "high" | "medium" | "low";
+  needsManualReview: boolean;
+  positionPercent: number;
+  sources: Array<{ name: string; url: string; kind: string; minPrice: string; maxPrice: string | null; fetchedAt: string; sourceUpdatedAt: string | null; note: string }>;
   updatedAt: string;
 };
 
@@ -50,6 +60,7 @@ const featureOptions: Array<{ key: keyof PricingFeatures; fa: string; en: string
 export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
   const isPersian = locale === "fa";
   const [projectType, setProjectType] = useState<ProjectKind>("corporate");
+  const [implementation, setImplementation] = useState<ImplementationKind>("custom");
   const [pages, setPages] = useState(5);
   const [designLevel, setDesignLevel] = useState<DesignLevel>("standard");
   const [features, setFeatures] = useState<PricingFeatures>(initialFeatures);
@@ -79,7 +90,7 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
         const response = await fetch("/api/pricing/estimate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ projectType, pages, designLevel, features }),
+          body: JSON.stringify({ projectType, implementation, pages, designLevel, features }),
           cache: "no-store",
           signal: controller.signal,
         });
@@ -88,7 +99,7 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
           setEstimate(null);
           setEstimateError(
             response.status === 503
-              ? (isPersian ? "ماشین‌حساب هنوز فعال نشده است. تعرفه‌ها باید از پنل مدیریت تنظیم شوند." : "The calculator is not active yet. Pricing must first be configured in the admin panel.")
+              ? (isPersian ? "برای این نوع پروژه دادهٔ کافی بازار ثبت نشده است یا ماشین‌حساب غیرفعال است." : "There is not enough market data for this project type, or the calculator is disabled.")
               : (result.error || (isPersian ? "محاسبه قیمت انجام نشد." : "The estimate could not be calculated."))
           );
           return;
@@ -107,7 +118,7 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [projectType, pages, designLevel, features, isPersian]);
+  }, [projectType, implementation, pages, designLevel, features, isPersian]);
 
   function formatMoney(value: string) {
     try {
@@ -138,6 +149,7 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
       }
 
       setProjectType(result.projectType as ProjectKind);
+      setImplementation(result.implementation === "wordpress" ? "wordpress" : "custom");
       setPages(Number(result.pages) || 5);
       setDesignLevel(result.designLevel === "premium" ? "premium" : "standard");
       setFeatures({ ...initialFeatures, ...(result.features || {}) });
@@ -165,10 +177,13 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
     const details = [
       isPersian ? "ثبت درخواست از ماشین‌حساب قیمت Webnext" : "Inquiry submitted from the Webnext price calculator",
       isPersian ? `نوع پروژه: ${selectedProject?.fa}` : `Project type: ${selectedProject?.en}`,
+      isPersian ? `روش اجرا: ${implementation === "wordpress" ? "وردپرس" : "توسعه اختصاصی"}` : `Implementation: ${implementation}`,
       isPersian ? `تعداد صفحات: ${pages}` : `Pages: ${pages}`,
       isPersian ? `سطح طراحی: ${designLevel === "premium" ? "اختصاصی" : "استاندارد"}` : `Design: ${designLevel}`,
       isPersian ? `امکانات: ${featureText || "بدون امکان اضافه"}` : `Features: ${featureText || "No additional features"}`,
-      isPersian ? `برآورد فعلی: ${totalText}` : `Current estimate: ${totalText}`,
+      isPersian ? `برآورد پیشنهادی Webnext: ${totalText}` : `Webnext suggested estimate: ${totalText}`,
+      isPersian ? `بازه مرجع: ${formatMoney(estimate.rangeMin)} تا ${estimate.rangeMax ? formatMoney(estimate.rangeMax) : "بالاتر؛ نیازمند بررسی"}` : `Reference range: ${formatMoney(estimate.rangeMin)} to ${estimate.rangeMax ? formatMoney(estimate.rangeMax) : "open-ended; manual review required"}`,
+      isPersian ? `تعداد منابع: ${estimate.sourceCount}` : `Sources: ${estimate.sourceCount}`,
       aiSummary ? (isPersian ? `خلاصه تحلیل هوش مصنوعی: ${aiSummary}` : `AI analysis: ${aiSummary}`) : "",
       description ? (isPersian ? `توضیحات مشتری: ${description}` : `Client brief: ${description}`) : "",
       customerNote ? (isPersian ? `توضیحات تکمیلی: ${customerNote}` : `Additional notes: ${customerNote}`) : "",
@@ -209,8 +224,8 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
         <p className="pricing-eyebrow">{isPersian ? "WEBNEXT / برآورد هوشمند" : "WEBNEXT / SMART ESTIMATE"}</p>
         <h1>{isPersian ? <>هزینه پروژه‌ات را<br /><span>شفاف محاسبه کن.</span></> : <>Know what your<br /><span>next idea may cost.</span></>}</h1>
         <p>{isPersian
-          ? "جزئیات پروژه را انتخاب کن یا توضیحت را به هوش مصنوعی بده تا نیازها را استخراج کند. مبلغ بر اساس تعرفه‌های فعلی وب‌نکست محاسبه می‌شود."
-          : "Choose your project details or let AI structure your brief. Your estimate is calculated from Webnext's current configured rates."}</p>
+          ? "توضیحات پروژه را به هوش مصنوعی بده تا نیازها را استخراج کند؛ سپس بازهٔ بازار ایران و پیشنهاد Webnext با داده‌های مرجع محاسبه می‌شود."
+          : "Let AI structure your brief, then compare public Iranian market references and a Webnext estimate."}</p>
       </div>
 
       <div className="pricing-layout">
@@ -235,7 +250,7 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
                 {aiLoading ? (isPersian ? "در حال تحلیل..." : "Analyzing...") : (isPersian ? "تحلیل با هوش مصنوعی" : "Analyze with AI")}
                 <span aria-hidden="true">✳</span>
               </button>
-              <span>{isPersian ? "هوش مصنوعی فقط نیازها را استخراج می‌کند؛ قیمت توسط موتور تعرفه محاسبه می‌شود." : "AI extracts requirements; the pricing engine calculates the amount."}</span>
+              <span>{isPersian ? "هوش مصنوعی نیازها را استخراج می‌کند؛ مبلغ از داده‌های مرجع بازار و ضرایب شفاف محاسبه می‌شود." : "AI extracts scope; the estimate uses market references and explicit scope adjustments."}</span>
             </div>
             {aiNotice ? <p className="pricing-feedback" role="status">{aiNotice}</p> : null}
             {aiSummary ? <div className="pricing-ai-summary"><b>{isPersian ? "خلاصه نیاز پروژه" : "Project brief"}</b><p>{aiSummary}</p></div> : null}
@@ -259,6 +274,14 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
                 <input type="number" min={1} max={50} value={pages} onChange={(event) => setPages(Math.min(50, Math.max(1, Number(event.target.value) || 1)))} />
               </label>
             </div>
+
+            <label className="pricing-field pricing-field-wide">
+              <span>{isPersian ? "روش اجرا" : "Implementation"}</span>
+              <select value={implementation} onChange={(event) => setImplementation(event.target.value as ImplementationKind)}>
+                <option value="wordpress">{isPersian ? "وردپرس" : "WordPress"}</option>
+                <option value="custom">{isPersian ? "توسعه و برنامه‌نویسی اختصاصی" : "Custom development"}</option>
+              </select>
+            </label>
 
             <div className="pricing-label">{isPersian ? "سطح طراحی" : "Design level"}</div>
             <div className="pricing-choice-row">
@@ -317,16 +340,24 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
         <aside className="pricing-result-column">
           <div className="pricing-result-card" aria-live="polite">
             <div className="pricing-result-top">
-              <span>{isPersian ? "برآورد لحظه‌ای" : "LIVE ESTIMATE"}</span>
+              <span>{isPersian ? "برآورد بر پایه داده‌های بازار" : "MARKET-REFERENCED ESTIMATE"}</span>
               <i />
             </div>
-            <p className="pricing-result-kicker">{isPersian ? "هزینه تخمینی پروژه" : "ESTIMATED PROJECT PRICE"}</p>
+            <p className="pricing-result-kicker">{isPersian ? "پیشنهاد اولیه Webnext" : "WEBNEXT INDICATIVE QUOTE"}</p>
             {estimateLoading && !estimate ? (
               <div className="pricing-result-loading">{isPersian ? "در حال دریافت تعرفه..." : "Loading current rates..."}</div>
             ) : estimate ? (
               <>
                 <div className="pricing-result-amount">{formatMoney(estimate.total)}<small>{currencyLabel()}</small></div>
-                <div className="pricing-result-meta">{isPersian ? "بر اساس تعرفه‌های ثبت‌شده در پنل" : "Based on rates configured in admin"}</div>
+                <div className="pricing-result-meta">{isPersian ? (implementation === "wordpress" ? "مبنای اجرا: وردپرس" : "مبنای اجرا: توسعه اختصاصی") : (implementation === "wordpress" ? "Implementation: WordPress" : "Implementation: custom development")} {" · "} {isPersian ? `${estimate.sourceCount} منبع قیمت` : `${estimate.sourceCount} price sources`}</div>
+                <div className="pricing-market-range">
+                  <span>{isPersian ? "بازهٔ مرجع بازار" : "Market reference range"}</span>
+                  <b>
+                    {formatMoney(estimate.rangeMin)}
+                    {estimate.rangeMax ? (isPersian ? " تا " + formatMoney(estimate.rangeMax) + " تومان" : " – " + formatMoney(estimate.rangeMax) + " Toman") : (isPersian ? " به بالا؛ نیازمند بررسی" : "+; manual review required")}
+                  </b>
+                </div>
+                {estimate.needsManualReview ? <p className="pricing-feedback">{isPersian ? "منابع عمومی برای تعیین سقف قیمت این نوع پروژه کافی نیستند؛ این مبلغ فقط نقطهٔ شروع بررسی است." : "Public references do not establish an upper price for this project type. Treat this as a starting point for manual review."}</p> : null}
                 <div className="pricing-breakdown">
                   {estimate.breakdown.map((item) => (
                     <div className="pricing-breakdown-row" key={item.key}>
@@ -334,24 +365,27 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
                       <b>{formatMoney(item.amount)}</b>
                     </div>
                   ))}
-                  {estimate.designPercent > 100 ? (
-                    <div className="pricing-breakdown-row">
-                      <span>{isPersian ? "ضریب طراحی اختصاصی" : "Custom design multiplier"}</span>
-                      <b>{estimate.designPercent}%</b>
-                    </div>
-                  ) : null}
                   <div className="pricing-breakdown-total">
-                    <span>{isPersian ? "مبلغ برآورد" : "Estimated total"}</span>
+                    <span>{isPersian ? "پیشنهاد اولیه" : "Indicative estimate"}</span>
                     <b>{formatMoney(estimate.total)} {currencyLabel()}</b>
                   </div>
                 </div>
                 <div className="pricing-result-updated">
-                  {isPersian ? "آخرین به‌روزرسانی تعرفه:" : "Rates last updated:"}<br />
+                  {isPersian ? "قدیمی‌ترین زمان ثبت در این مجموعه منابع:" : "Oldest checked reference in this snapshot:"}<br />
                   {new Intl.DateTimeFormat(isPersian ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(estimate.updatedAt))}
                 </div>
+                <div className="pricing-result-sources">
+                  <b>{isPersian ? "منابع مرجع" : "Reference sources"}</b>
+                  {estimate.sources.map((source) => (
+                    <a href={source.url} key={source.url + source.name} target="_blank" rel="noreferrer">
+                      <span>{source.name}</span>
+                      <small>{source.note}</small>
+                    </a>
+                  ))}
+                </div>
                 <p className="pricing-result-disclaimer">{isPersian
-                  ? "این مبلغ برآورد اولیه بر اساس انتخاب‌های فعلی و تعرفه‌های وب‌نکست است؛ قیمت نهایی پس از بررسی دقیق دامنه پروژه مشخص می‌شود."
-                  : "This is an initial estimate based on your selections and current Webnext rates. The final quote is confirmed after reviewing the full scope."}</p>
+                  ? "این مبلغ برآورد اولیه است، نه پیشنهاد قطعی. قیمت‌های عمومی ممکن است از نظر دامنهٔ خدمات متفاوت باشند. منابعی که فقط «قیمت شروع» اعلام کرده‌اند، به‌عنوان سقف بازار محاسبه نشده‌اند. برای وب‌اپلیکیشن و پروژه‌های پیچیده، بررسی انسانی ضروری است."
+                  : "This is an indicative estimate, not a binding offer. Published packages may differ in scope. Starting prices are not treated as market ceilings. Complex applications require manual review."}</p>
               </>
             ) : (
               <div className="pricing-result-error">{estimateError || (isPersian ? "فعلاً امکان محاسبه وجود ندارد." : "An estimate is not available yet.")}</div>
@@ -360,8 +394,8 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
           <div className="pricing-side-note">
             <span>✳</span>
             <p>{isPersian
-              ? "با تغییر تعرفه‌ها در پنل مدیریت، برآوردهای جدید مشتریان بلافاصله با قیمت‌های تازه محاسبه می‌شوند."
-              : "When you update rates in the admin panel, new estimates immediately use the latest values."}</p>
+              ? "منابع قیمت و جایگاه پیشنهادی Webnext در پنل مدیریت قابل بررسی و تنظیم هستند."
+              : "Market references and the suggested Webnext price positioning can be reviewed in the admin panel."}</p>
           </div>
         </aside>
       </div>

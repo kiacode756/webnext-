@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import type { DesignLevel, PricingFeatures, ProjectKind } from "@/lib/pricing";
+import type { ImplementationKind } from "@/lib/market-pricing";
 
 const projectKinds: ProjectKind[] = ["landing", "corporate", "ecommerce", "webapp"];
 
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
     "projectType: one of landing, corporate, ecommerce, webapp;",
     "pages: integer from 1 to 50;",
     "designLevel: standard or premium;",
+    "implementation: wordpress or custom; choose wordpress only if explicitly requested, otherwise custom;",
     "features: object with boolean keys login, dashboard, payment, multilingual, ai, seo;",
     "summary: short plain-language summary in the requested language.",
     "Do not invent advanced features that are not mentioned or clearly implied. Use conservative defaults when unclear.",
@@ -95,6 +97,7 @@ export async function POST(request: NextRequest) {
       : "corporate";
     const pages = Number.isInteger(Number(parsed.pages)) ? Math.min(50, Math.max(1, Number(parsed.pages))) : 5;
     const designLevel: DesignLevel = parsed.designLevel === "premium" ? "premium" : "standard";
+    const implementation: ImplementationKind = parsed.implementation === "wordpress" ? "wordpress" : "custom";
     const rawFeatures = parsed.features && typeof parsed.features === "object"
       ? parsed.features as Record<string, unknown>
       : {};
@@ -112,6 +115,7 @@ export async function POST(request: NextRequest) {
       projectType,
       pages,
       designLevel,
+      implementation,
       features,
       summary,
     }, { headers: { "Cache-Control": "no-store" } });

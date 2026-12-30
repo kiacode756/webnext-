@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { consumeRateLimit } from "@/lib/rate-limit";
-import { calculateEstimate, type PricingFeatures, type PricingInput, type ProjectKind } from "@/lib/pricing";
+import { calculateMarketEstimate, type ImplementationKind } from "@/lib/market-pricing";
+import type { DesignLevel, PricingFeatures, ProjectKind } from "@/lib/pricing";
 
 const projectKinds: ProjectKind[] = ["landing", "corporate", "ecommerce", "webapp"];
 
@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
 
   const value = body as Record<string, unknown>;
   const projectType = value.projectType;
+  const implementation = value.implementation;
   const pages = Number(value.pages);
   const designLevel = value.designLevel;
   const rawFeatures = value.features && typeof value.features === "object"
@@ -35,6 +36,7 @@ export async function POST(request: NextRequest) {
   if (
     typeof projectType !== "string" ||
     !projectKinds.includes(projectType as ProjectKind) ||
+    (implementation !== "wordpress" && implementation !== "custom") ||
     !Number.isInteger(pages) || pages < 1 || pages > 50 ||
     (designLevel !== "standard" && designLevel !== "premium")
   ) {
@@ -51,25 +53,20 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    const config = await prisma.pricingConfig.findUnique({ where: { id: "default" } });
-    if (!config || !config.enabled) {
-      return NextResponse.json({ error: "Pricing has not been enabled by the site owner yet." }, { status: 503 });
-    }
-
-    const input: PricingInput = {
+    const estimate = await calculateMarketEstimate({
       projectType: projectType as ProjectKind,
+      implementation: implementation as ImplementationKind,
       pages,
-      designLevel,
+      designLevel: designLevel as DesignLevel,
       features,
-    };
-
-    const estimate = calculateEstimate(config, input);
+    });
     return NextResponse.json(estimate, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    if (error instanceof Error && error.message.includes("تعرفه‌گذاری")) {
-      return NextResponse.json({ error: error.message }, { status: 409 });
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("ماشین‌حساب") || message.includes("دادهٔ قابل استناد")) {
+      return NextResponse.json({ error: message }, { status: 503 });
     }
-    console.error("[Webnext] Pricing estimate failed:", error);
-    return NextResponse.json({ error: "Could not calculate the estimate right now." }, { status: 500 });
+    console.error("[Webnext] Market estimate failed:", error);
+    return NextResponse.json({ error: "Could not calculate the market estimate right now." }, { status: 500 });
   }
 }

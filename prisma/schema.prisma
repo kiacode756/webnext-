@@ -72,5 +72,6 @@ model PricingConfig {
   featureMultilingual   BigInt   @default(0)
   featureAI             BigInt   @default(0)
   featureSEO            BigInt   @default(0)
+  marketPositionPercent  Int      @default(100)
   updatedAt             DateTime @updatedAt
 }
