@@ -6,13 +6,14 @@ import { LogoutButton } from "@/components/admin/logout-button";
 
 type AdminShellProps = {
   children: ReactNode;
-  active: "dashboard" | "projects" | "orders" | "settings";
+  active: "dashboard" | "projects" | "orders" | "pricing" | "settings";
 };
 
 const items = [
   { id: "dashboard", href: "/admin", label: "نمای کلی", icon: "◫" },
   { id: "projects", href: "/admin/projects", label: "نمونه‌کارها", icon: "▣" },
   { id: "orders", href: "/admin/orders", label: "سفارش‌ها", icon: "↗" },
+  { id: "pricing", href: "/admin/pricing", label: "تعرفه‌ها", icon: "◈" },
   { id: "settings", href: "/admin/settings", label: "تنظیمات", icon: "⚙" },
 ] as const;
 

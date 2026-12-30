@@ -1,0 +1,22 @@
+CREATE TABLE "PricingConfig" (
+    "id" TEXT NOT NULL DEFAULT 'default',
+    "currencyCode" TEXT NOT NULL DEFAULT 'IRR',
+    "currencyLabelFa" TEXT NOT NULL DEFAULT 'تومان',
+    "currencyLabelEn" TEXT NOT NULL DEFAULT 'Toman',
+    "enabled" BOOLEAN NOT NULL DEFAULT false,
+    "baseLanding" BIGINT NOT NULL DEFAULT 0,
+    "baseCorporate" BIGINT NOT NULL DEFAULT 0,
+    "baseEcommerce" BIGINT NOT NULL DEFAULT 0,
+    "baseWebApp" BIGINT NOT NULL DEFAULT 0,
+    "includedPages" INTEGER NOT NULL DEFAULT 5,
+    "extraPagePrice" BIGINT NOT NULL DEFAULT 0,
+    "premiumDesignPercent" INTEGER NOT NULL DEFAULT 140,
+    "featureLogin" BIGINT NOT NULL DEFAULT 0,
+    "featureDashboard" BIGINT NOT NULL DEFAULT 0,
+    "featurePayment" BIGINT NOT NULL DEFAULT 0,
+    "featureMultilingual" BIGINT NOT NULL DEFAULT 0,
+    "featureAI" BIGINT NOT NULL DEFAULT 0,
+    "featureSEO" BIGINT NOT NULL DEFAULT 0,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+    CONSTRAINT "PricingConfig_pkey" PRIMARY KEY ("id")
+);

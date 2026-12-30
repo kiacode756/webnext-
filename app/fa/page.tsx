@@ -29,7 +29,7 @@ export default async function PersianHomePage() {
               </p>
               <div className="hero-actions">
                 <a className="button button-lime" href="#work">مشاهده نمونه‌کارها <span aria-hidden="true">↗</span></a>
-                <a className="button button-ghost" href="#contact">شروع یک پروژه</a>
+                <a className="button button-ghost" href="/fa/pricing">محاسبه هزینه پروژه</a>
               </div>
               <div className="hero-meta"><span>طراحی</span><i /> <span>توسعه</span><i /> <span>جزئیات</span></div>
             </div>

@@ -51,3 +51,26 @@ model Order {
 
   @@index([status, createdAt])
 }
+
+
+model PricingConfig {
+  id                    String   @id @default("default")
+  currencyCode          String   @default("IRR")
+  currencyLabelFa       String   @default("تومان")
+  currencyLabelEn       String   @default("Toman")
+  enabled               Boolean  @default(false)
+  baseLanding           BigInt   @default(0)
+  baseCorporate         BigInt   @default(0)
+  baseEcommerce         BigInt   @default(0)
+  baseWebApp            BigInt   @default(0)
+  includedPages         Int      @default(5)
+  extraPagePrice        BigInt   @default(0)
+  premiumDesignPercent  Int      @default(140)
+  featureLogin          BigInt   @default(0)
+  featureDashboard      BigInt   @default(0)
+  featurePayment        BigInt   @default(0)
+  featureMultilingual   BigInt   @default(0)
+  featureAI             BigInt   @default(0)
+  featureSEO            BigInt   @default(0)
+  updatedAt             DateTime @updatedAt
+}

@@ -11,6 +11,9 @@ export default function AdminSettingsPage() {
     { name: "CLOUDINARY_CLOUD_NAME", description: "نام فضای ابری Cloudinary", configured: Boolean(process.env.CLOUDINARY_CLOUD_NAME) },
     { name: "CLOUDINARY_API_KEY", description: "کلید عمومی API حساب Cloudinary", configured: Boolean(process.env.CLOUDINARY_API_KEY) },
     { name: "CLOUDINARY_API_SECRET", description: "کلید محرمانه API حساب Cloudinary", configured: Boolean(process.env.CLOUDINARY_API_SECRET) },
+    { name: "AI_API_KEY", description: "کلید محرمانه سرویس هوش مصنوعی", configured: Boolean(process.env.AI_API_KEY) },
+    { name: "AI_MODEL", description: "شناسه مدل برای تحلیل نیاز مشتری", configured: Boolean(process.env.AI_MODEL) },
+    { name: "AI_BASE_URL", description: "نشانی API سازگار با OpenAI (اختیاری)", configured: Boolean(process.env.AI_BASE_URL) || Boolean(process.env.AI_API_KEY) },
   ];
 
   return (
@@ -29,7 +32,7 @@ export default function AdminSettingsPage() {
           ))}
         </div>
         <div className="admin-config-alert">
-          برای اضافه کردن PostgreSQL در Railway، از پروژه Webnext یک سرویس PostgreSQL بساز و DATABASE_URL را به متغیر اتصال آن ارجاع بده. برای آپلود تصویر، در Cloudinary یک حساب بساز و مقدار Cloud name، API Key و API Secret را از داشبورد آن در متغیرهای CLOUDINARY_CLOUD_NAME، CLOUDINARY_API_KEY و CLOUDINARY_API_SECRET سرویس Webnext در Railway ثبت کن. برای ورود مدیر نیز ADMIN_EMAIL، ADMIN_PASSWORD و SESSION_SECRET را فقط در Railway Variables قرار بده. مقادیر محرمانه را در GitHub منتشر نکن.
+          برای راه‌اندازی ماشین‌حساب قیمت، از صفحه «تعرفه‌ها» مبلغ پایه انواع پروژه و هزینه امکانات را وارد و سپس آن را فعال کن. برای تحلیل توضیحات مشتری با هوش مصنوعی، AI_API_KEY و AI_MODEL را در Railway Variables قرار بده؛ AI_BASE_URL اختیاری است و در صورت خالی بودن از نشانی پیش‌فرض OpenAI استفاده می‌شود. کلیدها را فقط در Railway نگه دار و در GitHub منتشر نکن. اتصال PostgreSQL و متغیرهای ورود مدیر نیز باید فعال باشند.
         </div>
       </section>
     </AdminShell>

@@ -29,7 +29,7 @@ export default async function HomePage() {
               </p>
               <div className="hero-actions">
                 <a className="button button-lime" href="#work">Explore my work <span aria-hidden="true">↗</span></a>
-                <a className="button button-ghost" href="#contact">Start a project</a>
+                <a className="button button-ghost" href="/pricing">Estimate your project</a>
               </div>
               <div className="hero-meta">
                 <span>DESIGN</span><i /> <span>DEVELOPMENT</span><i /> <span>DETAIL</span>

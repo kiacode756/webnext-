@@ -52,6 +52,7 @@ export default async function AdminDashboardPage() {
           <div className="admin-quick-links">
             <Link href="/admin/projects"><span>▣</span><div><b>مدیریت نمونه‌کارها</b><small>افزودن یا ویرایش پروژه‌ها</small></div><i>↗</i></Link>
             <Link href="/admin/orders"><span>↗</span><div><b>مشاهده سفارش‌ها</b><small>پیگیری درخواست‌های مشتریان</small></div><i>↗</i></Link>
+            <Link href="/admin/pricing"><span>◈</span><div><b>مدیریت تعرفه‌ها</b><small>تغییر قیمت‌های ماشین‌حساب مشتریان</small></div><i>↗</i></Link>
             <Link href="/admin/settings"><span>⚙</span><div><b>تنظیمات و اتصال‌ها</b><small>بررسی وضعیت پیکربندی</small></div><i>↗</i></Link>
           </div>
         </section>

@@ -23,9 +23,10 @@ export function SiteFooter({ locale = "en" }: SiteFooterProps) {
           </p>
         </div>
         <div className="footer-links">
-          <a href="#work">{isPersian ? "نمونه‌کارها" : "Work"}</a>
-          <a href="#services">{isPersian ? "خدمات" : "Services"}</a>
-          <a href="#contact">{isPersian ? "ارتباط" : "Contact"}</a>
+          <a href={isPersian ? "/fa#work" : "/#work"}>{isPersian ? "نمونه‌کارها" : "Work"}</a>
+          <a href={isPersian ? "/fa#services" : "/#services"}>{isPersian ? "خدمات" : "Services"}</a>
+          <Link href={isPersian ? "/fa/pricing" : "/pricing"}>{isPersian ? "ماشین‌حساب قیمت" : "Price calculator"}</Link>
+          <a href={isPersian ? "/fa#contact" : "/#contact"}>{isPersian ? "ارتباط" : "Contact"}</a>
           <a href={siteConfig.github} target="_blank" rel="noreferrer">GitHub ↗</a>
         </div>
       </div>

@@ -32,6 +32,12 @@ try {
   } else {
     console.log("[Webnext] Initial portfolio entry already exists; keeping admin edits.");
   }
+  await prisma.pricingConfig.upsert({
+    where: { id: "default" },
+    create: { id: "default" },
+    update: {},
+  });
+  console.log("[Webnext] Pricing configuration is ready (disabled until rates are set).");
 } finally {
   await prisma.$disconnect();
 }

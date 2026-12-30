@@ -15,16 +15,18 @@ export function SiteHeader({ locale = "en" }: SiteHeaderProps) {
 
   const navItems = isPersian
     ? [
-        { label: "نمونه‌کارها", href: "#work" },
-        { label: "خدمات", href: "#services" },
-        { label: "درباره من", href: "#about" },
-        { label: "ارتباط", href: "#contact" },
+        { label: "نمونه‌کارها", href: "/fa#work" },
+        { label: "خدمات", href: "/fa#services" },
+        { label: "ماشین‌حساب قیمت", href: "/fa/pricing" },
+        { label: "درباره من", href: "/fa#about" },
+        { label: "ارتباط", href: "/fa#contact" },
       ]
     : [
-        { label: "Work", href: "#work" },
-        { label: "Services", href: "#services" },
-        { label: "About", href: "#about" },
-        { label: "Contact", href: "#contact" },
+        { label: "Work", href: "/#work" },
+        { label: "Services", href: "/#services" },
+        { label: "Price calculator", href: "/pricing" },
+        { label: "About", href: "/#about" },
+        { label: "Contact", href: "/#contact" },
       ];
 
   useEffect(() => {
@@ -71,9 +73,9 @@ export function SiteHeader({ locale = "en" }: SiteHeaderProps) {
           >
             {isPersian ? "EN" : "FA"}
           </Link>
-          <a className="button button-small button-lime header-cta" href="#contact" onClick={closeMenu}>
-            {isPersian ? "شروع پروژه" : "Start a project"} <span aria-hidden="true">↗</span>
-          </a>
+          <Link className="button button-small button-lime header-cta" href={isPersian ? "/fa/pricing" : "/pricing"} onClick={closeMenu}>
+            {isPersian ? "محاسبه هزینه" : "Get an estimate"} <span aria-hidden="true">↗</span>
+          </Link>
           <button
             className={`mobile-menu-toggle${isMenuOpen ? " is-open" : ""}`}
             type="button"
