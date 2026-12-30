@@ -71,3 +71,13 @@ Required Railway variables:
 - `CLOUDINARY_API_SECRET`
 
 The API secret is used only on the server to sign upload requests. It is never exposed to the browser. Image uploads remain disabled until all three variables are configured.
+
+
+## Iranian market and economic adjustments
+
+- USD/Toman: the public NerkhAra API is checked on demand at a 10-minute cache interval. It returns Tehran free-market Toman values and exposes source staleness.
+- CPI: the system checks Mehr News reports citing the Statistical Centre of Iran, with the verified Sanjeh CPI series as a fallback. CPI is refreshed every 12 hours and never allowed to roll back to an older reference month.
+- Macro inputs are used only on the server. The public estimate response does not include dollar, CPI, inflation, baseline, or adjustment-factor values.
+- Each market quote stores its USD/CPI baseline when the published quote changes. Subsequent macro movement is applied only relative to that quote baseline, avoiding a second adjustment when the source price itself has already changed.
+- Initial weights are an estimation heuristic for imported/software costs versus domestic labour costs; they should be calibrated against actual accepted Webnext quotes over time.
+- If USD/CPI data or a quote baseline is stale or missing, no fabricated macro factor is applied and the estimate is flagged for manual review.

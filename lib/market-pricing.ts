@@ -39,6 +39,10 @@ function roundToHundredThousand(value: bigint) {
   return ((value + unit / BigInt(2)) / unit) * unit;
 }
 
+function scaleMoney(value: bigint, basisPoints: number) {
+  return value * BigInt(basisPoints) / BigInt(10000);
+}
+
 function applyScopeFactor(amount: bigint, input: MarketPricingInput) {
   let basisPoints = 10000;
   basisPoints += Math.max(0, input.pages - 5) * 250;
@@ -49,23 +53,76 @@ function applyScopeFactor(amount: bigint, input: MarketPricingInput) {
   if (input.features.multilingual) basisPoints += 800;
   if (input.features.ai) basisPoints += 1500;
   if (input.features.seo) basisPoints += 300;
-  return amount * BigInt(basisPoints) / BigInt(10000);
+  return scaleMoney(amount, basisPoints);
+}
+
+function getFxShare(implementation: string, projectType: ProjectKind) {
+  if (projectType === "webapp") return 0.4;
+  if (implementation === "custom") return 0.3;
+  if (implementation === "wordpress") return 0.15;
+  return 0.2;
+}
+
+function applyHiddenIranMacroFactor(
+  observation: {
+    minPrice: bigint;
+    maxPrice: bigint | null;
+    baseUsdToman: { toString(): string } | null;
+    baseCpiIndex: { toString(): string } | null;
+    implementation: string;
+  },
+  projectType: ProjectKind,
+  usdCurrent: number | null,
+  cpiCurrent: number | null,
+  macroReady: boolean
+) {
+  if (!macroReady || !observation.baseUsdToman || !observation.baseCpiIndex) {
+    return { ...observation, macroAdjusted: false, factorCapped: false };
+  }
+
+  const usdBase = Number(observation.baseUsdToman.toString());
+  const cpiBase = Number(observation.baseCpiIndex.toString());
+  if (
+    !Number.isFinite(usdBase) || !Number.isFinite(cpiBase) ||
+    usdBase <= 0 || cpiBase <= 0 ||
+    usdCurrent === null || cpiCurrent === null
+  ) {
+    return { ...observation, macroAdjusted: false, factorCapped: false };
+  }
+
+  const fxShare = getFxShare(observation.implementation, projectType);
+  const inflationRatio = cpiCurrent / cpiBase;
+  const fxRatio = usdCurrent / usdBase;
+  const rawFactor = inflationRatio * (1 - fxShare) + fxRatio * fxShare;
+  const factor = Math.max(0.75, Math.min(2.5, rawFactor));
+  const basisPoints = Math.round(factor * 10000);
+
+  return {
+    ...observation,
+    minPrice: scaleMoney(observation.minPrice, basisPoints),
+    maxPrice: observation.maxPrice === null
+      ? null
+      : scaleMoney(observation.maxPrice, basisPoints),
+    macroAdjusted: true,
+    factorCapped: factor !== rawFactor,
+  };
 }
 
 export async function calculateMarketEstimate(input: MarketPricingInput) {
-  const [config, allObservations] = await Promise.all([
+  const [config, allObservations, usd, cpi] = await Promise.all([
     prisma.pricingConfig.findUnique({ where: { id: "default" } }),
     prisma.marketPriceObservation.findMany({
       where: { projectType: input.projectType, active: true },
       orderBy: { fetchedAt: "desc" },
     }),
+    prisma.economicIndicator.findUnique({ where: { id: "USD_TOMAN" } }),
+    prisma.economicIndicator.findUnique({ where: { id: "CPI_INDEX" } }),
   ]);
 
   if (!config || !config.enabled) {
     throw new Error("ماشین‌حساب قیمت هنوز توسط مدیر سایت فعال نشده است.");
   }
 
-  // Keep method-specific prices separate from general marketplace references.
   const observations = allObservations.filter(
     (item) => item.implementation === input.implementation || item.implementation === "any"
   );
@@ -73,15 +130,42 @@ export async function calculateMarketEstimate(input: MarketPricingInput) {
     throw new Error("برای این نوع پروژه دادهٔ قابل استناد بازار در دسترس نیست؛ بررسی دستی لازم است.");
   }
 
-  // Only bounded ranges and fixed packages contribute to the market median/range.
-  // "Starting at" prices are displayed as references but never treated as market ceilings.
-  const bounded = observations.filter(
+  const now = Date.now();
+  const usdCurrent = usd ? Number(usd.value.toString()) : null;
+  const cpiCurrent = cpi ? Number(cpi.value.toString()) : null;
+  const usdFresh = Boolean(
+    usd && !usd.stale && Number.isFinite(usdCurrent) &&
+    now - usd.observedAt.getTime() <= 6 * 60 * 60 * 1000
+  );
+  const cpiFresh = Boolean(
+    cpi && !cpi.stale && Number.isFinite(cpiCurrent) &&
+    now - cpi.observedAt.getTime() <= 45 * 24 * 60 * 60 * 1000
+  );
+  const everyObservationHasBaseline = observations.every(
+    (item) => Boolean(item.baseUsdToman && item.baseCpiIndex && item.macroBaselineAt)
+  );
+  const macroReady = usdFresh && cpiFresh && everyObservationHasBaseline;
+  let macroNeedsReview = !macroReady;
+
+  const adjustedObservations = observations.map((item) => {
+    const adjusted = applyHiddenIranMacroFactor(
+      item,
+      input.projectType,
+      usdFresh ? usdCurrent : null,
+      cpiFresh ? cpiCurrent : null,
+      macroReady
+    );
+    if (!adjusted.macroAdjusted || adjusted.factorCapped) macroNeedsReview = true;
+    return adjusted;
+  });
+
+  const bounded = adjustedObservations.filter(
     (item) =>
       (item.quoteKind === "RANGE" || item.quoteKind === "FIXED") &&
       item.maxPrice !== null &&
       item.maxPrice >= item.minPrice
   );
-  const startingPrices = observations
+  const startingPrices = adjustedObservations
     .filter((item) => item.quoteKind === "STARTING_AT")
     .map((item) => item.minPrice);
 
@@ -106,14 +190,30 @@ export async function calculateMarketEstimate(input: MarketPricingInput) {
   const scopeAdjusted = applyScopeFactor(base, input);
   const positionPercent = config.marketPositionPercent || 100;
   const suggested = roundToHundredThousand(
-    scopeAdjusted * BigInt(positionPercent) / BigInt(100)
+    scaleMoney(scopeAdjusted, positionPercent)
   );
 
   const distinctSources = new Set(observations.map((item) => item.sourceName));
-  const confidence = distinctSources.size >= 4 ? "high" : distinctSources.size >= 2 ? "medium" : "low";
-  const checkedAt = observations.reduce(
-    (oldest, item) => item.fetchedAt < oldest ? item.fetchedAt : oldest,
-    observations[0].fetchedAt
+  const marketDataFresh = observations.every(
+    (item) => now - item.fetchedAt.getTime() >= 0 &&
+      now - item.fetchedAt.getTime() <= 30 * 24 * 60 * 60 * 1000
+  );
+  const confidence = macroNeedsReview || !marketDataFresh
+    ? "low"
+    : distinctSources.size >= 4
+      ? "high"
+      : distinctSources.size >= 2
+        ? "medium"
+        : "low";
+
+  const timestamps = [
+    ...observations.map((item) => item.fetchedAt),
+    ...(usd ? [usd.observedAt] : []),
+    ...(cpi ? [cpi.observedAt] : []),
+  ];
+  const checkedAt = timestamps.reduce(
+    (oldest, item) => item < oldest ? item : oldest,
+    timestamps[0]
   );
 
   const extraPageCount = Math.max(0, input.pages - 5);
@@ -157,6 +257,8 @@ export async function calculateMarketEstimate(input: MarketPricingInput) {
     sourceCount: distinctSources.size,
     confidence,
     needsManualReview:
+      macroNeedsReview ||
+      !marketDataFresh ||
       marketMedian === null ||
       bounded.length < 2 ||
       distinctSources.size < 2 ||

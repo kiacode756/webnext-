@@ -4,6 +4,18 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
+type MacroStatus = {
+  id: string;
+  value: string;
+  unit: string;
+  sourceName: string;
+  sourceUrl: string;
+  referencePeriod: string | null;
+  observedAt: string;
+  fetchedAt: string;
+  fresh: boolean;
+};
+
 export default async function AdminPricingPage() {
   let enabled = false;
   let marketPositionPercent = 100;
@@ -20,10 +32,11 @@ export default async function AdminPricingPage() {
     fetchedAt: string;
     note: string | null;
   }> = [];
+  let indicators: MacroStatus[] = [];
 
   if (process.env.DATABASE_URL) {
     try {
-      const [config, observations] = await Promise.all([
+      const [config, observations, economicRows] = await Promise.all([
         prisma.pricingConfig.upsert({
           where: { id: "default" },
           create: {
@@ -40,7 +53,11 @@ export default async function AdminPricingPage() {
           where: { active: true },
           orderBy: [{ projectType: "asc" }, { sourceName: "asc" }],
         }),
+        prisma.economicIndicator.findMany({
+          where: { id: { in: ["USD_TOMAN", "CPI_INDEX"] } },
+        }),
       ]);
+
       enabled = config.enabled;
       marketPositionPercent = config.marketPositionPercent;
       sources = observations.map((source) => ({
@@ -56,6 +73,21 @@ export default async function AdminPricingPage() {
         fetchedAt: source.fetchedAt.toISOString(),
         note: source.note,
       }));
+
+      const now = Date.now();
+      indicators = economicRows.map((item) => ({
+        id: item.id,
+        value: item.value.toString(),
+        unit: item.unit,
+        sourceName: item.sourceName,
+        sourceUrl: item.sourceUrl,
+        referencePeriod: item.referencePeriod,
+        observedAt: item.observedAt.toISOString(),
+        fetchedAt: item.fetchedAt.toISOString(),
+        fresh: !item.stale && now - item.observedAt.getTime() <= (
+          item.id === "USD_TOMAN" ? 6 * 60 * 60 * 1000 : 45 * 24 * 60 * 60 * 1000
+        ),
+      }));
     } catch (error) {
       console.error("[Webnext] Could not load market pricing:", error);
     }
@@ -64,10 +96,21 @@ export default async function AdminPricingPage() {
   return (
     <AdminShell active="pricing">
       <div className="admin-page-heading">
-        <div><span className="admin-eyebrow">IRAN / TOMAN / MARKET DATA</span><h1>ماشین‌حساب هوشمند قیمت</h1><p>قیمت پیشنهادی را بر اساس داده‌های منتشرشدهٔ بازار ایران تنظیم کن.</p></div>
+        <div>
+          <span className="admin-eyebrow">IRAN / TOMAN / MARKET DATA</span>
+          <h1>ماشین‌حساب هوشمند قیمت</h1>
+          <p>قیمت پیشنهادی را بر اساس داده‌های منتشرشدهٔ بازار ایران تنظیم کن.</p>
+        </div>
       </div>
-      {!process.env.DATABASE_URL ? <div className="admin-config-alert">اتصال PostgreSQL در Railway فعال نیست.</div> : null}
-      <MarketPricingSettingsForm enabled={enabled} marketPositionPercent={marketPositionPercent} sources={sources} />
+      {!process.env.DATABASE_URL ? (
+        <div className="admin-config-alert">اتصال PostgreSQL در Railway فعال نیست.</div>
+      ) : null}
+      <MarketPricingSettingsForm
+        enabled={enabled}
+        marketPositionPercent={marketPositionPercent}
+        sources={sources}
+        indicators={indicators}
+      />
     </AdminShell>
   );
 }

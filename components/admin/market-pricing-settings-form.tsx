@@ -2,6 +2,17 @@
 
 import { useState, type FormEvent } from "react";
 
+type EconomicIndicatorStatus = {
+  id: string;
+  value: string;
+  unit: string;
+  sourceName: string;
+  sourceUrl: string;
+  referencePeriod: string | null;
+  observedAt: string;
+  fetchedAt: string;
+  fresh: boolean;
+};
 type MarketSource = {
   sourceKey: string;
   sourceName: string;
@@ -41,14 +52,17 @@ export function MarketPricingSettingsForm({
   enabled: initialEnabled,
   marketPositionPercent: initialPosition,
   sources,
+  indicators: initialIndicators,
 }: {
   enabled: boolean;
   marketPositionPercent: number;
   sources: MarketSource[];
+  indicators: EconomicIndicatorStatus[];
 }) {
   const [enabled, setEnabled] = useState(initialEnabled);
   const [position, setPosition] = useState(String(initialPosition));
   const [sourceRows, setSourceRows] = useState(sources);
+  const [indicators, setIndicators] = useState(initialIndicators);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
@@ -86,15 +100,15 @@ export function MarketPricingSettingsForm({
       });
       const result = await response.json().catch(() => ({}));
       if (Array.isArray(result.sources)) setSourceRows(result.sources);
+      if (Array.isArray(result.indicators)) setIndicators(result.indicators);
+      const activity = (result.updatedCount || 0) + " مشاهدهٔ قیمت بازار و " +
+        (result.economicUpdatedCount || 0) + " شاخص اقتصادی بررسی/به‌روزرسانی شد.";
       if (!response.ok || !result.ok) {
         const details = Array.isArray(result.errors) ? result.errors.join(" · ") : "";
-        setNotice(result.error || details || "منابع قیمت به‌روزرسانی نشدند؛ داده‌های قبلی حفظ شدند.");
+        setNotice((result.error || details || "برخی منابع به‌روزرسانی نشدند؛ داده‌های قبلی حفظ شدند.") + " " + activity);
         return;
       }
-      const details = Array.isArray(result.errors) && result.errors.length
-        ? " برخی منابع در دسترس نبودند: " + result.errors.join(" · ")
-        : "";
-      setNotice(result.updatedCount + " مشاهدهٔ قیمت با موفقیت به‌روز شد." + details);
+      setNotice(activity);
     } catch {
       setNotice("ارتباط با سرویس دریافت قیمت برقرار نشد؛ داده‌های قبلی تغییری نکردند.");
     } finally {
@@ -104,6 +118,38 @@ export function MarketPricingSettingsForm({
 
   return (
     <div className="admin-market-pricing">
+      <section className="admin-panel-card">
+        <div className="admin-card-heading">
+          <div><span className="admin-eyebrow">PRIVATE / ECONOMIC INPUTS</span><h2>شاخص‌های داخلی اقتصاد ایران</h2></div>
+        </div>
+        <p className="admin-pricing-help">
+          این اطلاعات فقط برای محاسبهٔ داخلی استفاده می‌شوند و به بازدیدکنندهٔ سایت یا پاسخ عمومی ماشین‌حساب ارسال نمی‌شوند.
+        </p>
+        <div className="admin-market-source-list">
+          {["USD_TOMAN", "CPI_INDEX"].map((id) => {
+            const indicator = indicators.find((item) => item.id === id);
+            const isUsd = id === "USD_TOMAN";
+            return (
+              <article className="admin-market-source" key={id}>
+                <div className="admin-market-source-top">
+                  <strong>{isUsd ? "نرخ دلار آزاد" : "شاخص قیمت مصرف‌کننده"}</strong>
+                  <span>{indicator?.fresh ? "داده تازه" : "داده موجود نیست یا قدیمی است"}</span>
+                </div>
+                {indicator ? (
+                  <>
+                    <b>{isUsd ? money(indicator.value) : new Intl.NumberFormat("fa-IR").format(Number(indicator.value)) + " واحد شاخص"}</b>
+                    <small>{indicator.sourceName} {indicator.referencePeriod ? "· دوره " + indicator.referencePeriod : ""}</small>
+                    <div className="admin-market-source-meta">
+                      <a href={indicator.sourceUrl} target="_blank" rel="noreferrer">مشاهدهٔ منبع ↗</a>
+                      <span>آخرین مشاهده: {new Date(indicator.observedAt).toLocaleString("fa-IR")}</span>
+                    </div>
+                  </>
+                ) : <small>پس از اولین تازه‌سازی موفق، این مقدار نمایش داده می‌شود.</small>}
+              </article>
+            );
+          })}
+        </div>
+      </section>
       <form className="admin-pricing-form" onSubmit={save}>
         <section className="admin-panel-card">
           <div className="admin-card-heading">

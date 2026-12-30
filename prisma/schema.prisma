@@ -52,7 +52,6 @@ model Order {
   @@index([status, createdAt])
 }
 
-
 model PricingConfig {
   id                    String   @id @default("default")
   currencyCode          String   @default("IRR")
@@ -72,14 +71,13 @@ model PricingConfig {
   featureMultilingual   BigInt   @default(0)
   featureAI             BigInt   @default(0)
   featureSEO            BigInt   @default(0)
-  marketPositionPercent  Int      @default(100)
+  marketPositionPercent Int      @default(100)
   updatedAt             DateTime @updatedAt
 }
 
-
 model MarketPriceObservation {
-  id               String   @id @default(cuid())
-  sourceKey        String   @unique
+  id                String   @id @default(cuid())
+  sourceKey         String   @unique
   sourceName        String
   sourceUrl         String
   projectType       String
@@ -91,6 +89,23 @@ model MarketPriceObservation {
   fetchedAt         DateTime @default(now())
   active            Boolean  @default(true)
   note              String?  @db.Text
+  baseUsdToman      Decimal? @db.Decimal(20, 4)
+  baseCpiIndex      Decimal? @db.Decimal(20, 4)
+  macroBaselineAt   DateTime?
 
   @@index([projectType, implementation, active, fetchedAt])
+}
+
+model EconomicIndicator {
+  id              String   @id
+  value           Decimal  @db.Decimal(24, 6)
+  unit            String
+  sourceName      String
+  sourceUrl       String
+  referencePeriod String?
+  observedAt      DateTime
+  fetchedAt       DateTime @default(now()) @updatedAt
+  stale           Boolean  @default(false)
+
+  @@index([fetchedAt])
 }

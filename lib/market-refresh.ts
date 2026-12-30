@@ -227,13 +227,53 @@ function parseIranTarah(html: string): MarketObservation[] {
 
 async function upsertObservations(observations: MarketObservation[]) {
   const fetchedAt = new Date();
+  const [usd, cpi] = await Promise.all([
+    prisma.economicIndicator.findUnique({ where: { id: "USD_TOMAN" } }),
+    prisma.economicIndicator.findUnique({ where: { id: "CPI_INDEX" } }),
+  ]);
+  const macroFresh = Boolean(
+    usd && cpi &&
+    !usd.stale && !cpi.stale &&
+    fetchedAt.getTime() - usd.observedAt.getTime() >= 0 &&
+    fetchedAt.getTime() - usd.observedAt.getTime() <= 6 * 60 * 60 * 1000 &&
+    fetchedAt.getTime() - cpi.observedAt.getTime() >= 0 &&
+    fetchedAt.getTime() - cpi.observedAt.getTime() <= 45 * 24 * 60 * 60 * 1000
+  );
+
   for (const observation of observations) {
+    const existing = await prisma.marketPriceObservation.findUnique({
+      where: { sourceKey: observation.sourceKey },
+    });
+
+    const priceChanged =
+      !existing ||
+      existing.minPrice !== observation.minPrice ||
+      existing.maxPrice !== observation.maxPrice ||
+      existing.quoteKind !== observation.quoteKind;
+
+    const baselineMissing = Boolean(
+      existing &&
+      (!existing.baseUsdToman || !existing.baseCpiIndex || !existing.macroBaselineAt)
+    );
+
+    const resetBaseline = priceChanged || baselineMissing;
+    const baselineFields = resetBaseline
+      ? {
+          baseUsdToman: macroFresh ? usd!.value : null,
+          baseCpiIndex: macroFresh ? cpi!.value : null,
+          macroBaselineAt: macroFresh ? fetchedAt : null,
+        }
+      : {};
+
     await prisma.marketPriceObservation.upsert({
       where: { sourceKey: observation.sourceKey },
       create: {
         ...observation,
         fetchedAt,
         active: true,
+        baseUsdToman: macroFresh ? usd!.value : null,
+        baseCpiIndex: macroFresh ? cpi!.value : null,
+        macroBaselineAt: macroFresh ? fetchedAt : null,
       },
       update: {
         sourceName: observation.sourceName,
@@ -246,6 +286,7 @@ async function upsertObservations(observations: MarketObservation[]) {
         fetchedAt,
         active: true,
         note: observation.note,
+        ...baselineFields,
       },
     });
   }
