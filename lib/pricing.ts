@@ -34,7 +34,7 @@ export function calculateEstimate(config: PricingConfig, input: PricingInput) {
     webapp: config.baseWebApp,
   }[input.projectType];
 
-  if (basePrice <= 0n) {
+  if (basePrice <= BigInt(0)) {
     throw new Error("این نوع پروژه هنوز تعرفه‌گذاری نشده است.");
   }
 
@@ -56,10 +56,10 @@ export function calculateEstimate(config: PricingConfig, input: PricingInput) {
   ];
 
   const selectedFeatures = featureRows.filter((feature) => input.features[feature.key]);
-  const addOnsPrice = selectedFeatures.reduce((total, feature) => total + feature.amount, 0n);
+  const addOnsPrice = selectedFeatures.reduce((total, feature) => total + feature.amount, BigInt(0));
   const subtotal = basePrice + extraPagesPrice + addOnsPrice;
   const designPercent = input.designLevel === "premium" ? config.premiumDesignPercent : 100;
-  const total = (subtotal * BigInt(designPercent)) / 100n;
+  const total = (subtotal * BigInt(designPercent)) / BigInt(100);
 
   const breakdown = [
     { key: "base", labelFa: baseLabels[input.projectType].fa, labelEn: baseLabels[input.projectType].en, amount: basePrice.toString() },

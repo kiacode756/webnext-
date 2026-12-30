@@ -83,7 +83,7 @@ export async function PUT(request: NextRequest) {
   }
 
   const enabled = value.enabled === true;
-  if (enabled && ["baseLanding", "baseCorporate", "baseEcommerce", "baseWebApp"].some((field) => money[field as MoneyField] === 0n)) {
+  if (enabled && ["baseLanding", "baseCorporate", "baseEcommerce", "baseWebApp"].some((field) => money[field as MoneyField] === BigInt(0))) {
     return NextResponse.json({ error: "برای فعال‌کردن ماشین‌حساب، تعرفه پایه هر چهار نوع پروژه را وارد کن." }, { status: 400 });
   }
 
