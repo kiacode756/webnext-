@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  const limit = consumeRateLimit(\`pricing-estimate:\${ip}\`, 60, 5 * 60 * 1000);
+  const limit = consumeRateLimit("pricing-estimate:" + ip, 60, 5 * 60 * 1000);
   if (!limit.allowed) {
     return NextResponse.json(
       { error: "Too many estimate requests. Please try again shortly." },
@@ -54,8 +54,6 @@ export async function POST(request: NextRequest) {
   };
 
   try {
-    // Public price pages are rechecked when their last successful observation is older than 12 hours.
-    // Failed fetches never replace the last known prices.
     try {
       await refreshIranMarketPrices(false);
     } catch (refreshError) {
