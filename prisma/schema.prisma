@@ -75,3 +75,22 @@ model PricingConfig {
   marketPositionPercent  Int      @default(100)
   updatedAt             DateTime @updatedAt
 }
+
+
+model MarketPriceObservation {
+  id               String   @id @default(cuid())
+  sourceKey        String   @unique
+  sourceName        String
+  sourceUrl         String
+  projectType       String
+  implementation    String   @default("any")
+  quoteKind         String
+  minPrice          BigInt
+  maxPrice          BigInt?
+  sourceUpdatedAt   DateTime?
+  fetchedAt         DateTime @default(now())
+  active            Boolean  @default(true)
+  note              String?  @db.Text
+
+  @@index([projectType, implementation, active, fetchedAt])
+}
