@@ -350,6 +350,11 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
               <>
                 <div className="pricing-result-amount">{formatMoney(estimate.total)}<small>{currencyLabel()}</small></div>
                 <div className="pricing-result-meta">{isPersian ? (implementation === "wordpress" ? "مبنای اجرا: وردپرس" : "مبنای اجرا: توسعه اختصاصی") : (implementation === "wordpress" ? "Implementation: WordPress" : "Implementation: custom development")} {" · "} {isPersian ? `${estimate.sourceCount} منبع قیمت` : `${estimate.sourceCount} price sources`}</div>
+                <div className="pricing-result-meta">
+                  {isPersian
+                    ? `اعتبار داده: ${estimate.confidence === "high" ? "بالا" : estimate.confidence === "medium" ? "متوسط" : "محدود"}`
+                    : `Data confidence: ${estimate.confidence}`}
+                </div>
                 <div className="pricing-market-range">
                   <span>{isPersian ? "بازهٔ مرجع بازار" : "Market reference range"}</span>
                   <b>
