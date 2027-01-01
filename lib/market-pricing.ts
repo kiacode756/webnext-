@@ -190,8 +190,10 @@ export async function calculateMarketEstimate(input: MarketPricingInput) {
 
   const scopeAdjusted = applyScopeFactor(base, input);
   const positionPercent = config.marketPositionPercent || 100;
+  // scaleMoney expects basis points (10000 = 100%), while the admin setting is a percentage (100 = 100%).
+  const positionBasisPoints = positionPercent * 100;
   const suggested = roundToHundredThousand(
-    scaleMoney(scopeAdjusted, positionPercent)
+    scaleMoney(scopeAdjusted, positionBasisPoints)
   );
 
   const distinctSources = new Set(observations.map((item) => item.sourceName));
