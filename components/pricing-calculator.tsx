@@ -5,6 +5,22 @@ import type { DesignLevel, PricingFeatures, ProjectKind } from "@/lib/pricing";
 import type { ImplementationKind } from "@/lib/market-pricing";
 import type { Locale } from "@/lib/site";
 
+type ProductVolume = "upTo50" | "51to200" | "201to1000" | "over1000";
+type ContentReadiness = "ready" | "partial" | "needed";
+type BrandPackage = "existing" | "logo" | "full";
+type LaunchSpeed = "standard" | "fast" | "urgent";
+type SupportMonths = 0 | 3 | 6 | 12;
+
+type AdvancedFeatures = {
+  booking: boolean;
+  shipping: boolean;
+  sms: boolean;
+  crm: boolean;
+  advancedSearch: boolean;
+  subscriptions: boolean;
+  reports: boolean;
+};
+
 type Estimate = {
   projectType: ProjectKind;
   implementation: ImplementationKind;
@@ -41,6 +57,16 @@ const initialFeatures: PricingFeatures = {
   seo: false,
 };
 
+const initialAdvancedFeatures: AdvancedFeatures = {
+  booking: false,
+  shipping: false,
+  sms: false,
+  crm: false,
+  advancedSearch: false,
+  subscriptions: false,
+  reports: false,
+};
+
 const projectOptions = [
   { value: "landing", fa: "لندینگ‌پیج", en: "Landing page" },
   { value: "corporate", fa: "وب‌سایت شرکتی", en: "Business website" },
@@ -57,21 +83,41 @@ const featureOptions: Array<{ key: keyof PricingFeatures; fa: string; en: string
   { key: "seo", fa: "وبلاگ و سئوی پایه", en: "Blog and basic SEO" },
 ];
 
+const advancedFeatureOptions: Array<{ key: keyof AdvancedFeatures; fa: string; en: string }> = [
+  { key: "booking", fa: "رزرو و نوبت‌دهی آنلاین", en: "Online booking and appointments" },
+  { key: "shipping", fa: "محاسبه و مدیریت ارسال", en: "Shipping and delivery management" },
+  { key: "sms", fa: "پیامک و اعلان خودکار", en: "SMS and automated notifications" },
+  { key: "crm", fa: "اتصال به CRM یا حسابداری", en: "CRM or accounting integration" },
+  { key: "advancedSearch", fa: "جست‌وجو و فیلتر پیشرفته", en: "Advanced search and filters" },
+  { key: "subscriptions", fa: "اشتراک و پرداخت دوره‌ای", en: "Subscriptions and recurring payments" },
+  { key: "reports", fa: "گزارش‌ها و داشبورد آماری", en: "Analytics and reporting dashboard" },
+];
+
+const stepLabels = [
+  { fa: "نوع پروژه", en: "Project" },
+  { fa: "طراحی و محتوا", en: "Design" },
+  { fa: "امکانات", en: "Features" },
+  { fa: "تحویل و پشتیبانی", en: "Delivery" },
+  { fa: "ثبت درخواست", en: "Inquiry" },
+];
+
 export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
   const isPersian = locale === "fa";
+  const [activeStep, setActiveStep] = useState(0);
   const [projectType, setProjectType] = useState<ProjectKind>("corporate");
   const [implementation, setImplementation] = useState<ImplementationKind>("custom");
   const [pages, setPages] = useState(5);
+  const [productVolume, setProductVolume] = useState<ProductVolume>("upTo50");
   const [designLevel, setDesignLevel] = useState<DesignLevel>("standard");
+  const [contentReadiness, setContentReadiness] = useState<ContentReadiness>("ready");
+  const [brandPackage, setBrandPackage] = useState<BrandPackage>("existing");
+  const [launchSpeed, setLaunchSpeed] = useState<LaunchSpeed>("standard");
+  const [supportMonths, setSupportMonths] = useState<SupportMonths>(3);
   const [features, setFeatures] = useState<PricingFeatures>(initialFeatures);
+  const [advancedFeatures, setAdvancedFeatures] = useState<AdvancedFeatures>(initialAdvancedFeatures);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [estimateError, setEstimateError] = useState("");
   const [estimateLoading, setEstimateLoading] = useState(true);
-
-  const [description, setDescription] = useState("");
-  const [aiSummary, setAiSummary] = useState("");
-  const [aiLoading, setAiLoading] = useState(false);
-  const [aiNotice, setAiNotice] = useState("");
 
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -90,7 +136,19 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
         const response = await fetch("/api/pricing/estimate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ projectType, implementation, pages, designLevel, features }),
+          body: JSON.stringify({
+            projectType,
+            implementation,
+            pages,
+            productVolume,
+            designLevel,
+            contentReadiness,
+            brandPackage,
+            launchSpeed,
+            supportMonths,
+            features,
+            advancedFeatures,
+          }),
           cache: "no-store",
           signal: controller.signal,
         });
@@ -112,13 +170,16 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
       } finally {
         if (!controller.signal.aborted) setEstimateLoading(false);
       }
-    }, 250);
+    }, 300);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [projectType, implementation, pages, designLevel, features, isPersian]);
+  }, [
+    projectType, implementation, pages, productVolume, designLevel, contentReadiness,
+    brandPackage, launchSpeed, supportMonths, features, advancedFeatures, isPersian,
+  ]);
 
   function formatMoney(value: string) {
     try {
@@ -132,34 +193,12 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
     return isPersian ? estimate?.currencyLabelFa : estimate?.currencyLabelEn;
   }
 
-  async function analyzeWithAI() {
-    setAiNotice("");
-    setAiSummary("");
-    setAiLoading(true);
-    try {
-      const response = await fetch("/api/pricing/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ description, locale }),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setAiNotice(result.error || (isPersian ? "تحلیل هوش مصنوعی انجام نشد." : "AI analysis could not be completed."));
-        return;
-      }
+  function toggleFeature(key: keyof PricingFeatures, checked: boolean) {
+    setFeatures((current) => ({ ...current, [key]: checked }));
+  }
 
-      setProjectType(result.projectType as ProjectKind);
-      setImplementation(result.implementation === "wordpress" ? "wordpress" : "custom");
-      setPages(Number(result.pages) || 5);
-      setDesignLevel(result.designLevel === "premium" ? "premium" : "standard");
-      setFeatures({ ...initialFeatures, ...(result.features || {}) });
-      setAiSummary(typeof result.summary === "string" ? result.summary : "");
-      setAiNotice(isPersian ? "نیازهای پروژه تحلیل شد؛ می‌توانی گزینه‌ها را تغییر بدهی." : "Project requirements analyzed. You can adjust any selection below.");
-    } catch {
-      setAiNotice(isPersian ? "ارتباط با سرویس هوش مصنوعی برقرار نشد." : "Could not connect to the AI service.");
-    } finally {
-      setAiLoading(false);
-    }
+  function toggleAdvancedFeature(key: keyof AdvancedFeatures, checked: boolean) {
+    setAdvancedFeatures((current) => ({ ...current, [key]: checked }));
   }
 
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
@@ -171,26 +210,35 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
     const selectedProject = projectOptions.find((item) => item.value === projectType);
     const featureText = featureOptions
       .filter((feature) => features[feature.key])
-      .map((feature) => isPersian ? feature.fa : feature.en)
-      .join(isPersian ? "، " : ", ");
+      .map((feature) => isPersian ? feature.fa : feature.en);
+    const advancedFeatureText = advancedFeatureOptions
+      .filter((feature) => advancedFeatures[feature.key])
+      .map((feature) => isPersian ? feature.fa : feature.en);
     const totalText = `${formatMoney(estimate.total)} ${currencyLabel() || estimate.currencyCode}`;
+
+    const selections = [
+      isPersian ? `حجم محصولات: ${({ upTo50: "تا ۵۰ محصول", "51to200": "۵۱ تا ۲۰۰ محصول", "201to1000": "۲۰۱ تا ۱۰۰۰ محصول", over1000: "بیش از ۱۰۰۰ محصول" } as const)[productVolume]}` : `Product volume: ${productVolume}`,
+      isPersian ? `وضعیت محتوا: ${({ ready: "آماده", partial: "بخشی آماده", needed: "نیازمند تولید محتوا" } as const)[contentReadiness]}` : `Content readiness: ${contentReadiness}`,
+      isPersian ? `هویت بصری: ${({ existing: "دارای هویت بصری", logo: "طراحی لوگو", full: "هویت بصری کامل" } as const)[brandPackage]}` : `Branding: ${brandPackage}`,
+      isPersian ? `زمان‌بندی: ${({ standard: "عادی", fast: "فشرده", urgent: "فوری" } as const)[launchSpeed]}` : `Timeline: ${launchSpeed}`,
+      isPersian ? `پشتیبانی: ${supportMonths === 0 ? "بدون پشتیبانی" : supportMonths + " ماه"}` : `Support: ${supportMonths} months`,
+    ];
+
     const details = [
-      isPersian ? "ثبت درخواست از ماشین‌حساب قیمت Webnext" : "Inquiry submitted from the Webnext price calculator",
+      isPersian ? "ثبت درخواست از ماشین‌حساب پیشرفته Webnext" : "Inquiry submitted from the Webnext advanced calculator",
       isPersian ? `نوع پروژه: ${selectedProject?.fa}` : `Project type: ${selectedProject?.en}`,
       isPersian ? `روش اجرا: ${implementation === "wordpress" ? "وردپرس" : "توسعه اختصاصی"}` : `Implementation: ${implementation}`,
       isPersian ? `تعداد صفحات: ${pages}` : `Pages: ${pages}`,
-      isPersian ? `سطح طراحی: ${designLevel === "premium" ? "اختصاصی" : "استاندارد"}` : `Design: ${designLevel}`,
-      isPersian ? `امکانات: ${featureText || "بدون امکان اضافه"}` : `Features: ${featureText || "No additional features"}`,
-      isPersian ? `برآورد پیشنهادی Webnext: ${totalText}` : `Webnext suggested estimate: ${totalText}`,
-      isPersian ? `بازه مرجع: ${formatMoney(estimate.rangeMin)} تا ${estimate.rangeMax ? formatMoney(estimate.rangeMax) : "بالاتر؛ نیازمند بررسی"}` : `Reference range: ${formatMoney(estimate.rangeMin)} to ${estimate.rangeMax ? formatMoney(estimate.rangeMax) : "open-ended; manual review required"}`,
+      isPersian ? `سطح طراحی: ${designLevel === "premium" ? "اختصاصی و پیشرفته" : "استاندارد"}` : `Design level: ${designLevel}`,
+      ...selections,
+      isPersian ? `امکانات اصلی: ${featureText.join("، ") || "بدون امکان اضافه"}` : `Core features: ${featureText.join(", ") || "None"}`,
+      isPersian ? `امکانات پیشرفته: ${advancedFeatureText.join("، ") || "بدون امکان اضافه"}` : `Advanced features: ${advancedFeatureText.join(", ") || "None"}`,
+      isPersian ? `برآورد پیشنهادی Webnext: ${totalText}` : `Webnext estimate: ${totalText}`,
+      isPersian ? `بازه مرجع: ${formatMoney(estimate.rangeMin)} تا ${estimate.rangeMax ? formatMoney(estimate.rangeMax) : "بالاتر؛ نیازمند بررسی"}` : `Reference range: ${formatMoney(estimate.rangeMin)} to ${estimate.rangeMax ? formatMoney(estimate.rangeMax) : "open-ended; review required"}`,
       isPersian ? `تعداد منابع: ${estimate.sourceCount}` : `Sources: ${estimate.sourceCount}`,
-      isPersian ? `میانه بازار: ${estimate.marketMedian ? formatMoney(estimate.marketMedian) + " تومان" : "ثبت نشده"}` : `Market median: ${estimate.marketMedian ? formatMoney(estimate.marketMedian) + " Toman" : "not available"}`,
       isPersian ? `سطح اطمینان: ${estimate.confidence}` : `Data confidence: ${estimate.confidence}`,
-      isPersian ? `قدیمی‌ترین داده: ${new Date(estimate.updatedAt).toISOString()}` : `Oldest observation: ${new Date(estimate.updatedAt).toISOString()}`,
-      aiSummary ? (isPersian ? `خلاصه تحلیل هوش مصنوعی: ${aiSummary}` : `AI analysis: ${aiSummary}`) : "",
-      description ? (isPersian ? `توضیحات مشتری: ${description}` : `Client brief: ${description}`) : "",
       customerNote ? (isPersian ? `توضیحات تکمیلی: ${customerNote}` : `Additional notes: ${customerNote}`) : "",
-      isPersian ? "این مبلغ برآورد اولیه بر اساس تعرفه‌های فعلی است و پیشنهاد یا قرارداد نهایی محسوب نمی‌شود." : "This is a preliminary estimate based on current rates, not a final offer or contract.",
+      isPersian ? "این مبلغ برآورد اولیه است و پس از بررسی محدوده پروژه تأیید می‌شود." : "This is an indicative estimate and will be confirmed after scope review.",
     ].filter(Boolean).join("\n").slice(0, 5000);
 
     try {
@@ -221,96 +269,207 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
     }
   }
 
+  const stepHeading = [
+    isPersian ? "مشخصات اصلی پروژه" : "Project basics",
+    isPersian ? "طراحی و محتوای سایت" : "Design and content",
+    isPersian ? "امکانات و اتصال‌ها" : "Features and integrations",
+    isPersian ? "زمان تحویل و پشتیبانی" : "Delivery and support",
+    isPersian ? "ثبت درخواست پروژه" : "Project inquiry",
+  ][activeStep];
+
   return (
     <section className={`pricing-calculator ${isPersian ? "pricing-calculator-fa" : ""}`} dir={isPersian ? "rtl" : "ltr"}>
       <div className="pricing-intro">
-        <p className="pricing-eyebrow">{isPersian ? "WEBNEXT / برآورد هوشمند" : "WEBNEXT / SMART ESTIMATE"}</p>
-        <h1>{isPersian ? <>هزینه پروژه‌ات را<br /><span>شفاف محاسبه کن.</span></> : <>Know what your<br /><span>next idea may cost.</span></>}</h1>
+        <p className="pricing-eyebrow">{isPersian ? "WEBNEXT / ماشین‌حساب پیشرفته" : "WEBNEXT / ADVANCED CALCULATOR"}</p>
+        <h1>{isPersian ? <>هزینه پروژه‌ات را<br /><span>دقیق‌تر برآورد کن.</span></> : <>Plan your next<br /><span>digital project.</span></>}</h1>
         <p>{isPersian
-          ? "توضیحات پروژه را به هوش مصنوعی بده تا نیازها را استخراج کند؛ سپس بازهٔ بازار ایران و پیشنهاد Webnext با داده‌های مرجع محاسبه می‌شود."
-          : "Let AI structure your brief, then compare public Iranian market references and a Webnext estimate."}</p>
+          ? "با انتخاب نوع پروژه، طراحی، امکانات و زمان‌بندی، برآورد اولیه بر اساس داده‌های بازار ایران محاسبه می‌شود."
+          : "Choose your project type, design, features and timeline to receive an indicative estimate based on Iranian market references."}</p>
       </div>
 
       <div className="pricing-layout pricing-layout-single">
         <div className="pricing-form-column">
-          <div className="pricing-card pricing-ai-card">
-            <div className="pricing-card-heading">
-              <span className="pricing-step">01</span>
-              <div><h2>{isPersian ? "توضیح پروژه با کمک هوش مصنوعی" : "Describe it with AI"}</h2><p>{isPersian ? "به زبان خودت بنویس چه سایتی می‌خواهی." : "Tell us what you want to build in your own words."}</p></div>
-            </div>
-            <label className="pricing-label" htmlFor="pricing-description">{isPersian ? "توضیحات پروژه" : "Project description"}</label>
-            <textarea
-              id="pricing-description"
-              className="pricing-textarea"
-              rows={4}
-              maxLength={4000}
-              value={description}
-              onChange={(event) => setDescription(event.target.value)}
-              placeholder={isPersian ? "مثلاً یک فروشگاه اینترنتی برای فروش محصولات با پنل مدیریت، درگاه پرداخت و امکان ثبت‌نام کاربران می‌خواهم..." : "For example: I need an online store with product management, payments, and customer accounts..."}
-            />
-            <div className="pricing-ai-action">
-              <button type="button" className="button button-lime" onClick={analyzeWithAI} disabled={aiLoading || description.trim().length < 20}>
-                {aiLoading ? (isPersian ? "در حال تحلیل..." : "Analyzing...") : (isPersian ? "تحلیل با هوش مصنوعی" : "Analyze with AI")}
-                <span aria-hidden="true">✳</span>
-              </button>
-              <span>{isPersian ? "هوش مصنوعی نیازها را استخراج می‌کند؛ مبلغ از داده‌های مرجع بازار و ضرایب شفاف محاسبه می‌شود." : "AI extracts scope; the estimate uses market references and explicit scope adjustments."}</span>
-            </div>
-            {aiNotice ? <p className="pricing-feedback" role="status">{aiNotice}</p> : null}
-            {aiSummary ? <div className="pricing-ai-summary"><b>{isPersian ? "خلاصه نیاز پروژه" : "Project brief"}</b><p>{aiSummary}</p></div> : null}
-          </div>
-
-          <div className="pricing-card">
-            <div className="pricing-card-heading">
-              <span className="pricing-step">02</span>
-              <div><h2>{isPersian ? "تنظیمات پروژه" : "Project details"}</h2><p>{isPersian ? "پیشنهاد هوش مصنوعی را بررسی یا اصلاح کن." : "Review or adjust the AI suggestions."}</p></div>
+          <div className="pricing-card pricing-wizard-card">
+            <div className="pricing-wizard-top">
+              <div>
+                <span className="pricing-step">{String(activeStep + 1).padStart(2, "0")} / 05</span>
+                <h2>{stepHeading}</h2>
+              </div>
+              <span className="pricing-wizard-percent">{Math.round(((activeStep + 1) / stepLabels.length) * 100)}%</span>
             </div>
 
-            <div className="pricing-fields-grid">
-              <label className="pricing-field">
-                <span>{isPersian ? "نوع پروژه" : "Project type"}</span>
-                <select value={projectType} onChange={(event) => setProjectType(event.target.value as ProjectKind)}>
-                  {projectOptions.map((option) => <option key={option.value} value={option.value}>{isPersian ? option.fa : option.en}</option>)}
-                </select>
-              </label>
-              <label className="pricing-field">
-                <span>{isPersian ? "تعداد صفحات" : "Number of pages"}</span>
-                <input type="number" min={1} max={50} value={pages} onChange={(event) => setPages(Math.min(50, Math.max(1, Number(event.target.value) || 1)))} />
-              </label>
-            </div>
-
-            <label className="pricing-field pricing-field-wide">
-              <span>{isPersian ? "روش اجرا" : "Implementation"}</span>
-              <select value={implementation} onChange={(event) => setImplementation(event.target.value as ImplementationKind)}>
-                <option value="wordpress">{isPersian ? "وردپرس" : "WordPress"}</option>
-                <option value="custom">{isPersian ? "توسعه و برنامه‌نویسی اختصاصی" : "Custom development"}</option>
-              </select>
-            </label>
-
-            <div className="pricing-label">{isPersian ? "سطح طراحی" : "Design level"}</div>
-            <div className="pricing-choice-row">
-              <label className={designLevel === "standard" ? "is-selected" : ""}>
-                <input type="radio" name="designLevel" value="standard" checked={designLevel === "standard"} onChange={() => setDesignLevel("standard")} />
-                <span><b>{isPersian ? "استاندارد" : "Standard"}</b><small>{isPersian ? "طراحی تمیز و حرفه‌ای" : "Clean, professional design"}</small></span>
-              </label>
-              <label className={designLevel === "premium" ? "is-selected" : ""}>
-                <input type="radio" name="designLevel" value="premium" checked={designLevel === "premium"} onChange={() => setDesignLevel("premium")} />
-                <span><b>{isPersian ? "اختصاصی و پیشرفته" : "Premium / custom"}</b><small>{isPersian ? "جزئیات و طراحی اختصاصی‌تر" : "More custom visual treatment"}</small></span>
-              </label>
-            </div>
-
-            <div className="pricing-label">{isPersian ? "امکانات مورد نیاز" : "Extra features"}</div>
-            <div className="pricing-feature-grid">
-              {featureOptions.map((feature) => (
-                <label key={feature.key} className={features[feature.key] ? "is-selected" : ""}>
-                  <input
-                    type="checkbox"
-                    checked={features[feature.key]}
-                    onChange={(event) => setFeatures((current) => ({ ...current, [feature.key]: event.target.checked }))}
-                  />
-                  <span>{isPersian ? feature.fa : feature.en}</span>
-                </label>
+            <div className="pricing-stepper">
+              {stepLabels.map((step, index) => (
+                <button
+                  type="button"
+                  key={step.en}
+                  className={`pricing-stepper-item ${activeStep === index ? "is-active" : ""} ${activeStep > index ? "is-complete" : ""}`}
+                  onClick={() => setActiveStep(index)}
+                  aria-current={activeStep === index ? "step" : undefined}
+                >
+                  <span>{activeStep > index ? "✓" : index + 1}</span>
+                  <small>{isPersian ? step.fa : step.en}</small>
+                </button>
               ))}
             </div>
+
+            {activeStep === 0 ? (
+              <div className="pricing-wizard-section">
+                <div className="pricing-fields-grid">
+                  <label className="pricing-field">
+                    <span>{isPersian ? "نوع پروژه" : "Project type"}</span>
+                    <select value={projectType} onChange={(event) => setProjectType(event.target.value as ProjectKind)}>
+                      {projectOptions.map((option) => <option key={option.value} value={option.value}>{isPersian ? option.fa : option.en}</option>)}
+                    </select>
+                  </label>
+                  <label className="pricing-field">
+                    <span>{isPersian ? "روش اجرا" : "Implementation"}</span>
+                    <select value={implementation} onChange={(event) => setImplementation(event.target.value as ImplementationKind)}>
+                      <option value="wordpress">{isPersian ? "وردپرس" : "WordPress"}</option>
+                      <option value="custom">{isPersian ? "توسعه و برنامه‌نویسی اختصاصی" : "Custom development"}</option>
+                    </select>
+                  </label>
+                  <label className="pricing-field">
+                    <span>{isPersian ? "تعداد صفحات" : "Number of pages"}</span>
+                    <input type="number" min={1} max={50} value={pages} onChange={(event) => setPages(Math.min(50, Math.max(1, Number(event.target.value) || 1)))} />
+                  </label>
+                  {projectType === "ecommerce" ? (
+                    <label className="pricing-field">
+                      <span>{isPersian ? "تعداد تقریبی محصولات" : "Approximate product count"}</span>
+                      <select value={productVolume} onChange={(event) => setProductVolume(event.target.value as ProductVolume)}>
+                        <option value="upTo50">{isPersian ? "تا ۵۰ محصول" : "Up to 50 products"}</option>
+                        <option value="51to200">{isPersian ? "۵۱ تا ۲۰۰ محصول" : "51–200 products"}</option>
+                        <option value="201to1000">{isPersian ? "۲۰۱ تا ۱۰۰۰ محصول" : "201–1,000 products"}</option>
+                        <option value="over1000">{isPersian ? "بیش از ۱۰۰۰ محصول" : "Over 1,000 products"}</option>
+                      </select>
+                    </label>
+                  ) : null}
+                </div>
+                <p className="pricing-field-hint">
+                  {isPersian
+                    ? "اگر فروشگاه انتخاب کنی، تعداد محصولات هم در پیچیدگی ورود اطلاعات، جست‌وجو و مدیریت فروشگاه اثر می‌گذارد."
+                    : "For stores, product volume affects catalog setup, search, and management complexity."}
+                </p>
+              </div>
+            ) : null}
+
+            {activeStep === 1 ? (
+              <div className="pricing-wizard-section">
+                <div className="pricing-label">{isPersian ? "سطح طراحی" : "Design level"}</div>
+                <div className="pricing-choice-row">
+                  <label className={designLevel === "standard" ? "is-selected" : ""}>
+                    <input type="radio" name="designLevel" checked={designLevel === "standard"} onChange={() => setDesignLevel("standard")} />
+                    <span><b>{isPersian ? "استاندارد" : "Standard"}</b><small>{isPersian ? "طراحی تمیز و حرفه‌ای بر اساس ساختارهای متداول" : "Clean, professional design using common patterns"}</small></span>
+                  </label>
+                  <label className={designLevel === "premium" ? "is-selected" : ""}>
+                    <input type="radio" name="designLevel" checked={designLevel === "premium"} onChange={() => setDesignLevel("premium")} />
+                    <span><b>{isPersian ? "اختصاصی و پیشرفته" : "Premium / custom"}</b><small>{isPersian ? "چیدمان و جزئیات بصری اختصاصی‌تر" : "More custom layouts and visual details"}</small></span>
+                  </label>
+                </div>
+
+                <div className="pricing-fields-grid pricing-fields-grid-spaced">
+                  <label className="pricing-field">
+                    <span>{isPersian ? "وضعیت محتوای متنی و تصاویر" : "Content readiness"}</span>
+                    <select value={contentReadiness} onChange={(event) => setContentReadiness(event.target.value as ContentReadiness)}>
+                      <option value="ready">{isPersian ? "محتوا و تصاویر آماده است" : "Content and images are ready"}</option>
+                      <option value="partial">{isPersian ? "بخشی از محتوا آماده است" : "Some content is ready"}</option>
+                      <option value="needed">{isPersian ? "تولید محتوا هم لازم دارم" : "Content creation is needed"}</option>
+                    </select>
+                  </label>
+                  <label className="pricing-field">
+                    <span>{isPersian ? "هویت بصری و برندینگ" : "Branding and visual identity"}</span>
+                    <select value={brandPackage} onChange={(event) => setBrandPackage(event.target.value as BrandPackage)}>
+                      <option value="existing">{isPersian ? "لوگو و هویت بصری دارم" : "I already have branding"}</option>
+                      <option value="logo">{isPersian ? "طراحی یا اصلاح لوگو لازم است" : "Logo design or refinement"}</option>
+                      <option value="full">{isPersian ? "هویت بصری کامل لازم دارم" : "Full visual identity is needed"}</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+            ) : null}
+
+            {activeStep === 2 ? (
+              <div className="pricing-wizard-section">
+                <div className="pricing-label">{isPersian ? "امکانات اصلی" : "Core features"}</div>
+                <div className="pricing-feature-grid">
+                  {featureOptions.map((feature) => (
+                    <label key={feature.key} className={features[feature.key] ? "is-selected" : ""}>
+                      <input type="checkbox" checked={features[feature.key]} onChange={(event) => toggleFeature(feature.key, event.target.checked)} />
+                      <span>{isPersian ? feature.fa : feature.en}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="pricing-label pricing-label-spaced">{isPersian ? "امکانات پیشرفته و اتصال‌ها" : "Advanced features and integrations"}</div>
+                <div className="pricing-feature-grid">
+                  {advancedFeatureOptions.map((feature) => (
+                    <label key={feature.key} className={advancedFeatures[feature.key] ? "is-selected" : ""}>
+                      <input type="checkbox" checked={advancedFeatures[feature.key]} onChange={(event) => toggleAdvancedFeature(feature.key, event.target.checked)} />
+                      <span>{isPersian ? feature.fa : feature.en}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="pricing-field-hint">
+                  {isPersian
+                    ? "فقط امکاناتی را انتخاب کن که واقعاً برای پروژه لازم داری؛ انتخاب موارد بیشتر مبلغ برآورد را افزایش می‌دهد."
+                    : "Select only the features your project actually needs. Each additional feature affects the estimate."}
+                </p>
+              </div>
+            ) : null}
+
+            {activeStep === 3 ? (
+              <div className="pricing-wizard-section">
+                <div className="pricing-fields-grid">
+                  <label className="pricing-field">
+                    <span>{isPersian ? "زمان مورد انتظار برای تحویل" : "Expected delivery timeline"}</span>
+                    <select value={launchSpeed} onChange={(event) => setLaunchSpeed(event.target.value as LaunchSpeed)}>
+                      <option value="standard">{isPersian ? "زمان‌بندی عادی و منعطف" : "Standard / flexible"}</option>
+                      <option value="fast">{isPersian ? "تحویل فشرده (حدود ۲ تا ۳ هفته)" : "Fast delivery (about 2–3 weeks)"}</option>
+                      <option value="urgent">{isPersian ? "تحویل فوری (حدود ۱ هفته)" : "Urgent delivery (about 1 week)"}</option>
+                    </select>
+                  </label>
+                  <label className="pricing-field">
+                    <span>{isPersian ? "پشتیبانی پس از تحویل" : "Post-launch support"}</span>
+                    <select value={supportMonths} onChange={(event) => setSupportMonths(Number(event.target.value) as SupportMonths)}>
+                      <option value={0}>{isPersian ? "بدون پشتیبانی اضافه" : "No additional support"}</option>
+                      <option value={3}>{isPersian ? "۳ ماه" : "3 months"}</option>
+                      <option value={6}>{isPersian ? "۶ ماه" : "6 months"}</option>
+                      <option value={12}>{isPersian ? "۱۲ ماه" : "12 months"}</option>
+                    </select>
+                  </label>
+                </div>
+                <div className="pricing-delivery-note">
+                  <span>✳</span>
+                  <p>{isPersian
+                    ? "زمان تحویل فشرده به ظرفیت اجرایی و تأیید محدوده پروژه بستگی دارد؛ زمان قطعی پس از بررسی اعلام می‌شود."
+                    : "Expedited delivery depends on availability and final scope. A confirmed timeline is provided after review."}</p>
+                </div>
+              </div>
+            ) : null}
+
+            {activeStep < 4 ? (
+              <div className="pricing-wizard-actions">
+                <button type="button" className="button button-ghost" onClick={() => setActiveStep((step) => Math.max(0, step - 1))} disabled={activeStep === 0}>
+                  {isPersian ? "مرحله قبل" : "Back"}
+                </button>
+                <button type="button" className="button button-lime" onClick={() => setActiveStep((step) => Math.min(4, step + 1))}>
+                  {activeStep === 3 ? (isPersian ? "مشاهده برآورد و ثبت درخواست" : "Review and send inquiry") : (isPersian ? "مرحله بعد" : "Continue")}
+                  <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            ) : (
+              <div className="pricing-review-summary">
+                <div>
+                  <b>{isPersian ? "مشخصات انتخاب‌شده" : "Selected project scope"}</b>
+                  <p>{isPersian
+                    ? `${projectOptions.find((item) => item.value === projectType)?.fa} · ${pages} صفحه · ${implementation === "wordpress" ? "وردپرس" : "توسعه اختصاصی"}`
+                    : `${projectOptions.find((item) => item.value === projectType)?.en} · ${pages} pages · ${implementation}`}</p>
+                </div>
+                <button type="button" className="pricing-edit-link" onClick={() => setActiveStep(0)}>
+                  {isPersian ? "ویرایش مشخصات" : "Edit scope"}
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="pricing-inline-result" aria-live="polite">
@@ -329,8 +488,8 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
             {estimate ? (
               <p>
                 {isPersian
-                  ? "این مبلغ یک برآورد اولیه بر اساس مشخصات فعلی پروژه است و پس از بررسی نهایی تأیید می‌شود."
-                  : "This is an initial estimate based on the current project scope and will be confirmed after review."}
+                  ? "این مبلغ یک برآورد اولیه بر اساس محدوده انتخاب‌شده است و پس از بررسی نهایی تأیید می‌شود."
+                  : "This is an indicative estimate based on the selected scope and will be confirmed after review."}
                 {estimate.needsManualReview
                   ? (isPersian ? " این پروژه به بررسی دقیق‌تر نیاز دارد." : " This project requires a closer review.")
                   : ""}
@@ -338,11 +497,11 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
             ) : null}
           </div>
 
-          {estimate ? (
+          {activeStep === 4 && estimate ? (
             <div className="pricing-card pricing-order-card">
               <div className="pricing-card-heading">
-                <span className="pricing-step">03</span>
-                <div><h2>{isPersian ? "ثبت درخواست همین برآورد" : "Send this estimate"}</h2><p>{isPersian ? "اطلاعات تماس را بفرست تا جزئیات پروژه را بررسی کنم." : "Share your contact details so the project can be reviewed."}</p></div>
+                <span className="pricing-step">05</span>
+                <div><h2>{isPersian ? "ثبت درخواست همین برآورد" : "Send this estimate"}</h2><p>{isPersian ? "اطلاعات تماس را وارد کن تا جزئیات پروژه بررسی شود." : "Share your contact details so the project can be reviewed."}</p></div>
               </div>
               {orderSent ? (
                 <p className="pricing-success" role="status">{orderNotice}</p>
@@ -354,7 +513,7 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
                     <label className="pricing-field"><span>{isPersian ? "شماره تماس (اختیاری)" : "Phone (optional)"}</span><input type="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} maxLength={40} /></label>
                     <label className="pricing-field pricing-field-wide"><span>{isPersian ? "توضیحات تکمیلی (اختیاری)" : "Additional notes (optional)"}</span><textarea rows={3} value={customerNote} onChange={(event) => setCustomerNote(event.target.value)} maxLength={3000} /></label>
                   </div>
-                  <button type="submit" className="button button-lime" disabled={submitting || !estimate}>
+                  <button type="submit" className="button button-lime" disabled={submitting || !estimate || estimateLoading}>
                     {submitting ? (isPersian ? "در حال ثبت..." : "Submitting...") : (isPersian ? "ارسال درخواست پروژه" : "Submit project inquiry")}
                     <span aria-hidden="true">↗</span>
                   </button>
@@ -364,7 +523,6 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
             </div>
           ) : null}
         </div>
-
       </div>
     </section>
   );

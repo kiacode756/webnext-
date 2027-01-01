@@ -1216,14 +1216,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .pricing-textarea, .pricing-field textarea { min-height: 112px; resize: vertical; line-height: 1.9; }
 .pricing-textarea:focus, .pricing-field input:focus, .pricing-field select:focus, .pricing-field textarea:focus { border-color: var(--lime); box-shadow: 0 0 0 3px rgba(198,255,85,.09); }
 .pricing-textarea::placeholder { color: #727985; }
-.pricing-ai-action { display: flex; align-items: center; flex-wrap: wrap; gap: 13px; margin-top: 14px; }
-.pricing-ai-action > span { color: #8f95a0; font-size: 9px; line-height: 1.7; }
-.pricing-ai-action .button, .pricing-order-form .button { border: 0; }
-.pricing-ai-action .button:disabled, .pricing-order-form .button:disabled { opacity: .48; cursor: not-allowed; transform: none; }
 .pricing-feedback { margin: 12px 0 0; color: #f1c48f; font-size: 11px; line-height: 1.8; }
-.pricing-ai-summary { margin-top: 15px; padding: 13px 15px; border: 1px solid rgba(198,255,85,.18); border-radius: 5px; background: rgba(198,255,85,.045); }
-.pricing-ai-summary b { color: var(--lime); font-size: 10px; }
-.pricing-ai-summary p { margin: 7px 0 0; color: #c5c9d0; font-size: 11px; line-height: 1.9; }
 .pricing-fields-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
 .pricing-field { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .pricing-field > span { color: #c7cbd2; font-size: 10px; font-weight: 700; }
@@ -1268,7 +1261,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .pricing-calculator-fa .pricing-result-amount { letter-spacing: 0; }
 .pricing-calculator-fa .pricing-result-amount small { margin-left: 0; margin-right: 8px; }
 .pricing-calculator-fa .pricing-breakdown-row b, .pricing-calculator-fa .pricing-breakdown-total b { text-align: left; }
-.pricing-calculator-fa .pricing-ai-action { justify-content: flex-start; }
 .pricing-calculator-fa .pricing-field input, .pricing-calculator-fa .pricing-field textarea { text-align: right; font-family: var(--font-fa); }
 .pricing-calculator-fa .pricing-choice-row label, .pricing-calculator-fa .pricing-feature-grid label { text-align: right; }
 .admin-pricing-form { display: flex; flex-direction: column; gap: 2px; }
@@ -1471,4 +1463,159 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .pricing-inline-result > p {
     max-width: none;
   }
+}
+
+
+/* Guided advanced calculator wizard */
+.pricing-wizard-card { padding: 28px; }
+.pricing-wizard-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.pricing-wizard-top .pricing-step { display: inline-block; margin-bottom: 9px; }
+.pricing-wizard-top h2 { margin: 0; color: #f0f1ec; font-size: 20px; }
+.pricing-wizard-percent {
+  color: var(--lime);
+  font-family: var(--font-en);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pricing-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 0 22px;
+  border-bottom: 1px solid var(--line);
+}
+.pricing-stepper-item {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #7f8792;
+  cursor: pointer;
+}
+.pricing-stepper-item > span {
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 50%;
+  font-family: var(--font-en);
+  font-size: 10px;
+  font-weight: 700;
+}
+.pricing-stepper-item small {
+  overflow: hidden;
+  max-width: 100%;
+  color: inherit;
+  font-size: 9px;
+  line-height: 1.5;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pricing-stepper-item.is-active { color: var(--lime); }
+.pricing-stepper-item.is-active > span {
+  border-color: var(--lime);
+  background: rgba(198,255,85,.12);
+  box-shadow: 0 0 0 4px rgba(198,255,85,.06);
+}
+.pricing-stepper-item.is-complete { color: #b7c19d; }
+.pricing-stepper-item.is-complete > span {
+  border-color: rgba(198,255,85,.4);
+  background: rgba(198,255,85,.09);
+}
+.pricing-wizard-section { padding-top: 24px; }
+.pricing-fields-grid-spaced { margin-top: 22px; }
+.pricing-label-spaced { margin-top: 27px; }
+.pricing-field-hint {
+  margin: 14px 0 0;
+  color: #858d99;
+  font-size: 10px;
+  line-height: 1.9;
+}
+.pricing-wizard-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.pricing-wizard-actions .button:disabled {
+  opacity: .35;
+  cursor: not-allowed;
+}
+.pricing-delivery-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin-top: 20px;
+  padding: 13px 15px;
+  border: 1px solid rgba(198,255,85,.16);
+  border-radius: 6px;
+  background: rgba(198,255,85,.035);
+}
+.pricing-delivery-note > span { color: var(--lime); font-size: 18px; }
+.pricing-delivery-note p {
+  margin: 0;
+  color: #9da3ad;
+  font-size: 10px;
+  line-height: 1.9;
+}
+.pricing-review-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 15px 16px;
+  border: 1px solid rgba(198,255,85,.22);
+  border-radius: 6px;
+  background: rgba(198,255,85,.04);
+}
+.pricing-review-summary b { color: #e9eddf; font-size: 11px; }
+.pricing-review-summary p {
+  margin: 7px 0 0;
+  color: #929aa5;
+  font-size: 10px;
+  line-height: 1.7;
+}
+.pricing-edit-link {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border: 1px solid rgba(198,255,85,.28);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--lime);
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+.pricing-edit-link:hover { background: rgba(198,255,85,.07); }
+.pricing-order-card { margin-top: 16px; }
+.pricing-order-form .button { border: 0; }
+.pricing-order-form .button:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+@media (max-width: 640px) {
+  .pricing-wizard-card { padding: 19px 15px; }
+  .pricing-stepper { gap: 2px; padding-bottom: 17px; }
+  .pricing-stepper-item { gap: 6px; padding: 0 1px; }
+  .pricing-stepper-item > span { width: 25px; height: 25px; font-size: 9px; }
+  .pricing-stepper-item small { font-size: 8px; }
+  .pricing-wizard-top h2 { font-size: 17px; }
+  .pricing-wizard-actions { gap: 8px; }
+  .pricing-wizard-actions .button { flex: 1; justify-content: center; padding-left: 10px; padding-right: 10px; }
+  .pricing-review-summary { align-items: flex-start; flex-direction: column; }
+  .pricing-edit-link { align-self: flex-start; }
 }

@@ -2,7 +2,16 @@ import { NextResponse, type NextRequest } from "next/server";
 import { consumeRateLimit } from "@/lib/rate-limit";
 import { refreshIranEconomicIndicators, ensureMarketMacroBaselines } from "@/lib/iran-macro";
 import { refreshIranMarketPrices } from "@/lib/market-refresh";
-import { calculateMarketEstimate, type ImplementationKind } from "@/lib/market-pricing";
+import {
+  calculateMarketEstimate,
+  type ImplementationKind,
+  type ProductVolume,
+  type ContentReadiness,
+  type BrandPackage,
+  type LaunchSpeed,
+  type SupportMonths,
+  type AdvancedFeatures,
+} from "@/lib/market-pricing";
 import type { DesignLevel, PricingFeatures, ProjectKind } from "@/lib/pricing";
 
 const projectKinds: ProjectKind[] = ["landing", "corporate", "ecommerce", "webapp"];
@@ -31,8 +40,30 @@ export async function POST(request: NextRequest) {
   const implementation = value.implementation;
   const pages = Number(value.pages);
   const designLevel = value.designLevel;
+  const productVolume: ProductVolume =
+    value.productVolume === "51to200" || value.productVolume === "201to1000" || value.productVolume === "over1000"
+      ? value.productVolume
+      : "upTo50";
+  const contentReadiness: ContentReadiness =
+    value.contentReadiness === "partial" || value.contentReadiness === "needed"
+      ? value.contentReadiness
+      : "ready";
+  const brandPackage: BrandPackage =
+    value.brandPackage === "logo" || value.brandPackage === "full"
+      ? value.brandPackage
+      : "existing";
+  const launchSpeed: LaunchSpeed =
+    value.launchSpeed === "fast" || value.launchSpeed === "urgent"
+      ? value.launchSpeed
+      : "standard";
+  const supportValue = Number(value.supportMonths);
+  const supportMonths: SupportMonths =
+    supportValue === 3 || supportValue === 6 || supportValue === 12 ? supportValue : 0;
   const rawFeatures = value.features && typeof value.features === "object"
     ? value.features as Record<string, unknown>
+    : {};
+  const rawAdvanced = value.advancedFeatures && typeof value.advancedFeatures === "object"
+    ? value.advancedFeatures as Record<string, unknown>
     : {};
 
   if (
@@ -52,6 +83,15 @@ export async function POST(request: NextRequest) {
     multilingual: rawFeatures.multilingual === true,
     ai: rawFeatures.ai === true,
     seo: rawFeatures.seo === true,
+  };
+  const advancedFeatures: AdvancedFeatures = {
+    booking: rawAdvanced.booking === true,
+    shipping: rawAdvanced.shipping === true,
+    sms: rawAdvanced.sms === true,
+    crm: rawAdvanced.crm === true,
+    advancedSearch: rawAdvanced.advancedSearch === true,
+    subscriptions: rawAdvanced.subscriptions === true,
+    reports: rawAdvanced.reports === true,
   };
 
   try {
@@ -89,8 +129,14 @@ export async function POST(request: NextRequest) {
       projectType: projectType as ProjectKind,
       implementation: implementation as ImplementationKind,
       pages,
+      productVolume,
       designLevel: designLevel as DesignLevel,
+      contentReadiness,
+      brandPackage,
+      launchSpeed,
+      supportMonths,
       features,
+      advancedFeatures,
     });
 
     // The public response intentionally contains no exchange-rate, CPI, or macro-factor fields.
