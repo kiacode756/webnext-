@@ -1409,3 +1409,66 @@ button, a { -webkit-tap-highlight-color: transparent; }
     padding: 12px;
   }
 }
+
+/* Single-column pricing calculator: remove the side panel and keep the estimate inline */
+.pricing-layout-single {
+  display: block;
+}
+.pricing-layout-single .pricing-form-column {
+  width: 100%;
+  max-width: 100%;
+}
+.pricing-inline-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px 24px;
+  border: 1px solid rgba(198,255,85,.35);
+  border-radius: 9px;
+  background: linear-gradient(110deg, rgba(198,255,85,.10), rgba(23,26,33,.96) 62%);
+}
+.pricing-inline-result-main {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.pricing-inline-result-main > span {
+  color: #aeb5a0;
+  font-size: 10px;
+  font-weight: 700;
+}
+.pricing-inline-result-main > strong {
+  color: var(--lime);
+  font-size: clamp(22px, 3.2vw, 34px);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.pricing-inline-result-main > strong.pricing-inline-result-error {
+  color: #f1c48f;
+  font-size: 12px;
+  font-weight: 500;
+}
+.pricing-inline-result > p {
+  max-width: 430px;
+  margin: 0;
+  color: #9da3ad;
+  font-size: 10px;
+  line-height: 1.9;
+}
+.pricing-calculator-fa .pricing-inline-result {
+  direction: rtl;
+}
+@media (max-width: 640px) {
+  .pricing-inline-result {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+    padding: 17px;
+  }
+  .pricing-inline-result > p {
+    max-width: none;
+  }
+}

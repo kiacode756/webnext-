@@ -231,7 +231,7 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
           : "Let AI structure your brief, then compare public Iranian market references and a Webnext estimate."}</p>
       </div>
 
-      <div className="pricing-layout">
+      <div className="pricing-layout pricing-layout-single">
         <div className="pricing-form-column">
           <div className="pricing-card pricing-ai-card">
             <div className="pricing-card-heading">
@@ -313,6 +313,31 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
             </div>
           </div>
 
+          <div className="pricing-inline-result" aria-live="polite">
+            <div className="pricing-inline-result-main">
+              <span>{isPersian ? "برآورد اولیه Webnext" : "WEBNEXT INDICATIVE ESTIMATE"}</span>
+              {estimateLoading && !estimate ? (
+                <strong>{isPersian ? "در حال محاسبه..." : "Calculating..."}</strong>
+              ) : estimate ? (
+                <strong>{formatMoney(estimate.total)} {currencyLabel()}</strong>
+              ) : (
+                <strong className="pricing-inline-result-error">
+                  {estimateError || (isPersian ? "فعلاً امکان محاسبه وجود ندارد." : "An estimate is not available yet.")}
+                </strong>
+              )}
+            </div>
+            {estimate ? (
+              <p>
+                {isPersian
+                  ? "این مبلغ یک برآورد اولیه بر اساس مشخصات فعلی پروژه است و پس از بررسی نهایی تأیید می‌شود."
+                  : "This is an initial estimate based on the current project scope and will be confirmed after review."}
+                {estimate.needsManualReview
+                  ? (isPersian ? " این پروژه به بررسی دقیق‌تر نیاز دارد." : " This project requires a closer review.")
+                  : ""}
+              </p>
+            ) : null}
+          </div>
+
           {estimate ? (
             <div className="pricing-card pricing-order-card">
               <div className="pricing-card-heading">
@@ -340,78 +365,6 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
           ) : null}
         </div>
 
-        <aside className="pricing-result-column">
-          <div className="pricing-result-card" aria-live="polite">
-            <div className="pricing-result-top">
-              <span>{isPersian ? "برآورد بر پایه داده‌های بازار" : "MARKET-REFERENCED ESTIMATE"}</span>
-              <i />
-            </div>
-            <p className="pricing-result-kicker">{isPersian ? "پیشنهاد اولیه Webnext" : "WEBNEXT INDICATIVE QUOTE"}</p>
-            {estimateLoading && !estimate ? (
-              <div className="pricing-result-loading">{isPersian ? "در حال دریافت تعرفه..." : "Loading current rates..."}</div>
-            ) : estimate ? (
-              <>
-                <div className="pricing-result-amount">{formatMoney(estimate.total)}<small>{currencyLabel()}</small></div>
-                <div className="pricing-result-meta">{isPersian ? (implementation === "wordpress" ? "مبنای اجرا: وردپرس" : "مبنای اجرا: توسعه اختصاصی") : (implementation === "wordpress" ? "Implementation: WordPress" : "Implementation: custom development")} {" · "} {isPersian ? `${estimate.sourceCount} منبع قیمت` : `${estimate.sourceCount} price sources`}</div>
-                <div className="pricing-result-meta">
-                  {isPersian
-                    ? `اعتبار داده: ${estimate.confidence === "high" ? "بالا" : estimate.confidence === "medium" ? "متوسط" : "محدود"}`
-                    : `Data confidence: ${estimate.confidence}`}
-                </div>
-                {estimate.marketMedian ? (
-                  <div className="pricing-result-meta">
-                    {isPersian ? "میانهٔ قیمت منابع قابل مقایسه: " : "Comparable market median: "}
-                    <b>{formatMoney(estimate.marketMedian)} {currencyLabel()}</b>
-                  </div>
-                ) : null}
-                <div className="pricing-market-range">
-                  <span>{isPersian ? "بازهٔ مرجع بازار" : "Market reference range"}</span>
-                  <b>
-                    {formatMoney(estimate.rangeMin)}
-                    {estimate.rangeMax ? (isPersian ? " تا " + formatMoney(estimate.rangeMax) + " تومان" : " – " + formatMoney(estimate.rangeMax) + " Toman") : (isPersian ? " به بالا؛ نیازمند بررسی" : "+; manual review required")}
-                  </b>
-                </div>
-                {estimate.needsManualReview ? <p className="pricing-feedback">{isPersian ? "منابع عمومی برای تعیین سقف قیمت این نوع پروژه کافی نیستند؛ این مبلغ فقط نقطهٔ شروع بررسی است." : "Public references do not establish an upper price for this project type. Treat this as a starting point for manual review."}</p> : null}
-                <div className="pricing-breakdown">
-                  {estimate.breakdown.map((item) => (
-                    <div className="pricing-breakdown-row" key={item.key}>
-                      <span>{isPersian ? item.labelFa : item.labelEn}</span>
-                      <b>{formatMoney(item.amount)}</b>
-                    </div>
-                  ))}
-                  <div className="pricing-breakdown-total">
-                    <span>{isPersian ? "پیشنهاد اولیه" : "Indicative estimate"}</span>
-                    <b>{formatMoney(estimate.total)} {currencyLabel()}</b>
-                  </div>
-                </div>
-                <div className="pricing-result-updated">
-                  {isPersian ? "قدیمی‌ترین دادهٔ استفاده‌شده در این برآورد:" : "Oldest reference used in this estimate:"}<br />
-                  {new Intl.DateTimeFormat(isPersian ? "fa-IR" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(estimate.updatedAt))}
-                </div>
-                <div className="pricing-result-sources">
-                  <b>{isPersian ? "منابع مرجع" : "Reference sources"}</b>
-                  {estimate.sources.map((source) => (
-                    <a href={source.url} key={source.url + source.name} target="_blank" rel="noreferrer">
-                      <span>{source.name}</span>
-                      <small>{source.note}</small>
-                    </a>
-                  ))}
-                </div>
-                <p className="pricing-result-disclaimer">{isPersian
-                  ? "این مبلغ برآورد اولیه است، نه پیشنهاد قطعی. قیمت‌های عمومی ممکن است از نظر دامنهٔ خدمات متفاوت باشند. منابعی که فقط «قیمت شروع» اعلام کرده‌اند، به‌عنوان سقف بازار محاسبه نشده‌اند. برای وب‌اپلیکیشن و پروژه‌های پیچیده، بررسی انسانی ضروری است."
-                  : "This is an indicative estimate, not a binding offer. Published packages may differ in scope. Starting prices are not treated as market ceilings. Complex applications require manual review."}</p>
-              </>
-            ) : (
-              <div className="pricing-result-error">{estimateError || (isPersian ? "فعلاً امکان محاسبه وجود ندارد." : "An estimate is not available yet.")}</div>
-            )}
-          </div>
-          <div className="pricing-side-note">
-            <span>✳</span>
-            <p>{isPersian
-              ? "منابع قیمت و جایگاه پیشنهادی Webnext در پنل مدیریت قابل بررسی و تنظیم هستند."
-              : "Market references and the suggested Webnext price positioning can be reviewed in the admin panel."}</p>
-          </div>
-        </aside>
       </div>
     </section>
   );
