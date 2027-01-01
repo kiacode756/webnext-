@@ -1619,3 +1619,45 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .pricing-review-summary { align-items: flex-start; flex-direction: column; }
   .pricing-edit-link { align-self: flex-start; }
 }
+
+
+/* Feature descriptions in the advanced price calculator */
+.pricing-feature-grid label {
+  align-items: flex-start;
+  min-height: 88px;
+  padding: 14px 13px;
+}
+.pricing-feature-grid label > input {
+  margin-top: 3px;
+}
+.pricing-feature-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.pricing-feature-copy > b {
+  color: #eff1ea;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+.pricing-feature-copy > small {
+  color: #8f97a2;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.9;
+}
+.pricing-feature-grid label.is-selected .pricing-feature-copy > small {
+  color: #aeb99a;
+}
+@media (max-width: 640px) {
+  .pricing-feature-grid label {
+    min-height: 0;
+    padding: 13px 11px;
+  }
+  .pricing-feature-copy > small {
+    font-size: 9px;
+    line-height: 1.85;
+  }
+}

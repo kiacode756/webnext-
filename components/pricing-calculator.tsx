@@ -74,23 +74,101 @@ const projectOptions = [
   { value: "webapp", fa: "وب‌اپلیکیشن اختصاصی", en: "Custom web application" },
 ] as const;
 
-const featureOptions: Array<{ key: keyof PricingFeatures; fa: string; en: string }> = [
-  { key: "login", fa: "ثبت‌نام و ورود کاربران", en: "User accounts and login" },
-  { key: "dashboard", fa: "پنل مدیریت اختصاصی", en: "Custom admin dashboard" },
-  { key: "payment", fa: "درگاه پرداخت آنلاین", en: "Online payment gateway" },
-  { key: "multilingual", fa: "چندزبانه‌سازی", en: "Multiple languages" },
-  { key: "ai", fa: "اتصال به هوش مصنوعی", en: "AI integration" },
-  { key: "seo", fa: "وبلاگ و سئوی پایه", en: "Blog and basic SEO" },
+const featureOptions: Array<{ key: keyof PricingFeatures; fa: string; en: string; faHelp: string; enHelp: string }> = [
+  {
+    key: "login",
+    fa: "ثبت‌نام و ورود کاربران",
+    en: "User accounts and login",
+    faHelp: "بازدیدکننده حساب می‌سازد، وارد می‌شود و اطلاعات یا سفارش‌های خودش را می‌بیند. مناسب سایت‌هایی با مشتری ثابت یا پنل کاربری.",
+    enHelp: "Visitors can create accounts, sign in, and view their profile or orders. Useful for sites with returning customers or member areas.",
+  },
+  {
+    key: "dashboard",
+    fa: "پنل مدیریت اختصاصی",
+    en: "Custom admin dashboard",
+    faHelp: "از یک محیط مدیریتی، محتوا، محصولات، سفارش‌ها و کاربران را کنترل می‌کنی؛ بدون اینکه برای هر تغییر سراغ برنامه‌نویس بروی.",
+    enHelp: "Manage content, products, orders, and users from one private dashboard without needing a developer for every routine update.",
+  },
+  {
+    key: "payment",
+    fa: "درگاه پرداخت آنلاین",
+    en: "Online payment gateway",
+    faHelp: "مشتری هزینه را اینترنتی پرداخت می‌کند و نتیجه پرداخت به سفارش وصل می‌شود. برای فروش محصول یا دریافت هزینه خدمات آنلاین.",
+    enHelp: "Customers pay online and the payment result is linked to their order. Useful for selling products or collecting service fees.",
+  },
+  {
+    key: "multilingual",
+    fa: "چندزبانه‌سازی",
+    en: "Multiple languages",
+    faHelp: "محتوا و بخش‌های سایت به دو یا چند زبان نمایش داده می‌شوند و کاربر می‌تواند زبان دلخواهش را انتخاب کند.",
+    enHelp: "Shows your site content in two or more languages so visitors can switch to their preferred language.",
+  },
+  {
+    key: "ai",
+    fa: "اتصال به هوش مصنوعی",
+    en: "AI integration",
+    faHelp: "امکان‌هایی مثل چت‌بات پاسخ‌گو، پیشنهاد هوشمند یا تولید و دسته‌بندی محتوا را به سایت اضافه می‌کند؛ نوع اتصال باید مشخص شود.",
+    enHelp: "Adds features such as an AI support assistant, smart recommendations, or content generation. The exact integration is scoped separately.",
+  },
+  {
+    key: "seo",
+    fa: "وبلاگ و سئوی پایه",
+    en: "Blog and basic SEO",
+    faHelp: "بخش مقالات و تنظیمات پایه عنوان‌ها، توضیحات و ساختار صفحات را فراهم می‌کند تا موتورهای جست‌وجو بهتر سایت را بشناسند؛ رتبه اول را تضمین نمی‌کند.",
+    enHelp: "Adds a blog and basic page metadata and structure to help search engines understand your site. It does not guarantee rankings.",
+  },
 ];
 
-const advancedFeatureOptions: Array<{ key: keyof AdvancedFeatures; fa: string; en: string }> = [
-  { key: "booking", fa: "رزرو و نوبت‌دهی آنلاین", en: "Online booking and appointments" },
-  { key: "shipping", fa: "محاسبه و مدیریت ارسال", en: "Shipping and delivery management" },
-  { key: "sms", fa: "پیامک و اعلان خودکار", en: "SMS and automated notifications" },
-  { key: "crm", fa: "اتصال به CRM یا حسابداری", en: "CRM or accounting integration" },
-  { key: "advancedSearch", fa: "جست‌وجو و فیلتر پیشرفته", en: "Advanced search and filters" },
-  { key: "subscriptions", fa: "اشتراک و پرداخت دوره‌ای", en: "Subscriptions and recurring payments" },
-  { key: "reports", fa: "گزارش‌ها و داشبورد آماری", en: "Analytics and reporting dashboard" },
+const advancedFeatureOptions: Array<{ key: keyof AdvancedFeatures; fa: string; en: string; faHelp: string; enHelp: string }> = [
+  {
+    key: "booking",
+    fa: "رزرو و نوبت‌دهی آنلاین",
+    en: "Online booking and appointments",
+    faHelp: "مشتری زمان یا خدمت موردنظرش را انتخاب می‌کند و درخواست رزرو ثبت می‌شود؛ مناسب کلینیک، سالن، مشاور و کسب‌وکارهای نوبت‌محور.",
+    enHelp: "Customers choose a service or time slot and submit a booking. Useful for clinics, salons, consultants, and appointment-based businesses.",
+  },
+  {
+    key: "shipping",
+    fa: "محاسبه و مدیریت ارسال",
+    en: "Shipping and delivery management",
+    faHelp: "روش و هزینه ارسال را در سفارش مشخص می‌کند و می‌تواند وضعیت آماده‌سازی یا تحویل را نمایش دهد؛ مناسب فروشگاه‌های کالا محور.",
+    enHelp: "Adds shipping methods, delivery fees, and order fulfillment status. Useful for stores that deliver physical products.",
+  },
+  {
+    key: "sms",
+    fa: "پیامک و اعلان خودکار",
+    en: "SMS and automated notifications",
+    faHelp: "برای رویدادهایی مثل ثبت سفارش، تغییر وضعیت، یادآوری نوبت یا کد ورود پیامک می‌فرستد؛ هزینه پنل پیامکی جداست.",
+    enHelp: "Sends messages for events such as new orders, status updates, appointment reminders, or login codes. SMS provider fees are separate.",
+  },
+  {
+    key: "crm",
+    fa: "اتصال به CRM یا حسابداری",
+    en: "CRM or accounting integration",
+    faHelp: "اطلاعات مشتری و سفارش را بین سایت و نرم‌افزارهای مدیریت مشتری یا حسابداری منتقل می‌کند و ورود دستی اطلاعات را کمتر می‌کند.",
+    enHelp: "Connects customer and order data to CRM or accounting software, reducing manual data entry.",
+  },
+  {
+    key: "advancedSearch",
+    fa: "جست‌وجو و فیلتر پیشرفته",
+    en: "Advanced search and filters",
+    faHelp: "کاربر می‌تواند بر اساس قیمت، دسته‌بندی، ویژگی‌ها یا مشخصات مختلف سریع‌تر محصول یا محتوا را پیدا کند.",
+    enHelp: "Lets visitors narrow products or content by price, category, attributes, and other criteria.",
+  },
+  {
+    key: "subscriptions",
+    fa: "اشتراک و پرداخت دوره‌ای",
+    en: "Subscriptions and recurring payments",
+    faHelp: "پلن‌های ماهانه یا سالانه و دسترسی مبتنی بر اشتراک ایجاد می‌کند؛ مناسب عضویت ویژه، آموزش و خدمات دوره‌ای.",
+    enHelp: "Creates monthly or yearly plans with subscription-based access. Useful for memberships, courses, and recurring services.",
+  },
+  {
+    key: "reports",
+    fa: "گزارش‌ها و داشبورد آماری",
+    en: "Analytics and reporting dashboard",
+    faHelp: "آمارهایی مثل سفارش‌ها، فروش، کاربران و عملکرد سایت را در پنل مدیریتی خلاصه می‌کند تا تصمیم‌گیری ساده‌تر شود.",
+    enHelp: "Summarizes metrics such as orders, sales, users, and site performance in the admin area to support better decisions.",
+  },
 ];
 
 const stepLabels = [
@@ -395,7 +473,10 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
                   {featureOptions.map((feature) => (
                     <label key={feature.key} className={features[feature.key] ? "is-selected" : ""}>
                       <input type="checkbox" checked={features[feature.key]} onChange={(event) => toggleFeature(feature.key, event.target.checked)} />
-                      <span>{isPersian ? feature.fa : feature.en}</span>
+                      <span className="pricing-feature-copy">
+                        <b>{isPersian ? feature.fa : feature.en}</b>
+                        <small>{isPersian ? feature.faHelp : feature.enHelp}</small>
+                      </span>
                     </label>
                   ))}
                 </div>
@@ -405,7 +486,10 @@ export function PricingCalculator({ locale = "en" }: { locale?: Locale }) {
                   {advancedFeatureOptions.map((feature) => (
                     <label key={feature.key} className={advancedFeatures[feature.key] ? "is-selected" : ""}>
                       <input type="checkbox" checked={advancedFeatures[feature.key]} onChange={(event) => toggleAdvancedFeature(feature.key, event.target.checked)} />
-                      <span>{isPersian ? feature.fa : feature.en}</span>
+                      <span className="pricing-feature-copy">
+                        <b>{isPersian ? feature.fa : feature.en}</b>
+                        <small>{isPersian ? feature.faHelp : feature.enHelp}</small>
+                      </span>
                     </label>
                   ))}
                 </div>
